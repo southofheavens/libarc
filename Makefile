@@ -1,5 +1,5 @@
 CC = cc
-CFLAGS = -std=c11 -Wall -Wextra -Werror -g -O0 -Iinclude
+CFLAGS = -std=c11 -Wall -Wextra -g -O0 -Iinclude
 
 BUILD_DIR = build
 

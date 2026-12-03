@@ -54,20 +54,6 @@ __right_rotate
     __avl_tree_node *rotatable_node
 );
 
-/*
-bool 
-__is_left_son
-(
-    __avl_tree_node *node
-);
-
-bool
-__is_right_son
-(
-    __avl_tree_node *node
-);
-*/
-
 avl_tree 
 avl_tree_create(void);
 
@@ -109,6 +95,25 @@ avl_tree_insert
     avl_tree *tree,
     int key,
     int value
+);
+
+__avl_tree_node *
+__avl_tree_find_max_in_left_subtree
+(
+    __avl_tree_node *node
+);
+
+__avl_tree_node *
+__avl_tree_find_min_in_right_subtree
+(
+    __avl_tree_node *node
+);
+
+void
+avl_tree_erase
+(
+    avl_tree *tree,
+    int key
 );
 
 void
