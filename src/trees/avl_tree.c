@@ -244,7 +244,7 @@ avl_tree_find
     return it;
 }
 
-avl_tree_iterator
+avl_tree_ascending_path
 avl_tree_insert_case_empty_tree
 (
     avl_tree *tree,
@@ -272,16 +272,17 @@ avl_tree_insert_case_empty_tree
     new_node->left = NULL;
     new_node->right = NULL;
 
-    tree->__sentinel.left = new_node;
     tree->__sentinel.root = new_node;
-    tree->__sentinel.right = new_node;
-    tree->__size = 1;
 
-    avl_tree_iterator it;
-    it.__tree = tree;
-    it.__node = new_node;
-
-    return it;
+    return (avl_tree_ascending_path)
+    {
+        .parent = NULL,
+        /**
+         * В данном случае не имеет значения, с какой стороны был удален элемент, так как отца
+         * у удаленного узла всё равно нет
+         */
+        .child_side = AVL_TREE_ASCENDING_CHILD_SIDE_LEFT
+    };
 }
 
 void
@@ -297,15 +298,23 @@ avl_tree_restore_sentinel_properties_after_insert
         exit(EXIT_FAILURE);
     }
 
-    if (inserted_node->key < tree->__sentinel.left->key) {
+    if (inserted_node == tree->__sentinel.root) 
+    {
         tree->__sentinel.left = inserted_node;
-    }
-    else if (inserted_node->key > tree->__sentinel.right->key) {
         tree->__sentinel.right = inserted_node;
+    }
+    else 
+    { 
+        if (inserted_node->key < tree->__sentinel.left->key) {
+            tree->__sentinel.left = inserted_node;
+        }
+        else if (inserted_node->key > tree->__sentinel.right->key) {
+            tree->__sentinel.right = inserted_node;
+        }
     }
 }
 
-__avl_tree_node *
+avl_tree_ascending_path
 avl_tree_restore_tree_properties_after_insert_up_on_the_left
 (
     avl_tree *tree,
@@ -318,30 +327,31 @@ avl_tree_restore_tree_properties_after_insert_up_on_the_left
         exit(EXIT_FAILURE);
     }
 
-    if (node->parent->balance == 1) // после инкремента баланс станет равен двум
+    avl_tree_ascending_path ascending_result;
+    if (node->balance == 1) // после инкремента баланс станет равен двум
     {
-        if (node->balance == 1)
+        if (node->left->balance == 1)
         {
-            __avl_tree_node *new_subtree_root = __right_rotate(node->parent);
+            __avl_tree_node *new_subtree_root = __right_rotate(node);
             if (new_subtree_root->right == tree->__sentinel.root) {
                 tree->__sentinel.root = new_subtree_root;
             }
 
             new_subtree_root->balance = 0;
             new_subtree_root->right->balance = 0;
-            
-            return new_subtree_root;
-        }
-        else // node->balance == -1 
-        {
-            int8_t balance_of_right_son_node = node->right->balance;
 
-            __avl_tree_node *new_subtree_root = __right_rotate(__left_rotate(node)->parent);
+            ascending_result.parent = NULL;
+        }
+        else // node->left->balance == -1 
+        {
+            int8_t balance_of_right_son_of_left_son = node->left->right->balance;
+
+            __avl_tree_node *new_subtree_root = __right_rotate(__left_rotate(node->left)->parent);
             if (new_subtree_root->right == tree->__sentinel.root) {
                 tree->__sentinel.root = new_subtree_root;
             }
 
-            switch (balance_of_right_son_node)
+            switch (balance_of_right_son_of_left_son)
             {
                 case -1:
                     new_subtree_root->left->balance = 1;
@@ -360,17 +370,31 @@ avl_tree_restore_tree_properties_after_insert_up_on_the_left
             }
             new_subtree_root->balance = 0;
 
-            return new_subtree_root;
+            ascending_result.parent = NULL;
         }
     }
     else 
     {
-        (node->parent->balance)++;
-        return node->parent;
+        (node->balance)++;
+        if (node->balance == 0 || node->parent == NULL) {
+            ascending_result.parent = NULL;
+        }
+        else
+        {
+            if (node->parent->left == node) {
+                ascending_result.child_side = AVL_TREE_ASCENDING_CHILD_SIDE_LEFT;
+            }
+            else {
+                ascending_result.child_side = AVL_TREE_ASCENDING_CHILD_SIDE_RIGHT;
+            }
+            ascending_result.parent = node->parent;
+        }
     }
+
+    return ascending_result;
 }
 
-__avl_tree_node *
+avl_tree_ascending_path
 avl_tree_restore_tree_properties_after_insert_up_on_the_right
 (
     avl_tree *tree,
@@ -383,11 +407,12 @@ avl_tree_restore_tree_properties_after_insert_up_on_the_right
         exit(EXIT_FAILURE);
     }
 
-    if (node->parent->balance == -1) // после декремента баланс станет равен минус двум
+    avl_tree_ascending_path ascending_result;
+    if (node->balance == -1) // после декремента баланс станет равен минус двум
     {
-        if (node->balance == -1)
+        if (node->right->balance == -1)
         {
-            __avl_tree_node *new_subtree_root = __left_rotate(node->parent);
+            __avl_tree_node *new_subtree_root = __left_rotate(node);
             if (new_subtree_root->left == tree->__sentinel.root) {
                 tree->__sentinel.root = new_subtree_root;
             }
@@ -395,18 +420,18 @@ avl_tree_restore_tree_properties_after_insert_up_on_the_right
             new_subtree_root->balance = 0;
             new_subtree_root->left->balance = 0;
             
-            return new_subtree_root;
+            ascending_result.parent = NULL;
         }
         else // node->balance == 1 
         {
-            int8_t balance_of_left_son_node = node->left->balance;
+            int8_t balance_of_left_son_of_right_son = node->right->left->balance;
 
-            __avl_tree_node *new_subtree_root = __left_rotate(__right_rotate(node)->parent);
+            __avl_tree_node *new_subtree_root = __left_rotate(__right_rotate(node->right)->parent);
             if (new_subtree_root->left == tree->__sentinel.root) {
                 tree->__sentinel.root = new_subtree_root;
             }
 
-            switch (balance_of_left_son_node)
+            switch (balance_of_left_son_of_right_son)
             {
                 case -1:
                     new_subtree_root->left->balance = 1;
@@ -425,43 +450,64 @@ avl_tree_restore_tree_properties_after_insert_up_on_the_right
             }
             new_subtree_root->balance = 0;
 
-            return new_subtree_root;
+            ascending_result.parent = NULL;
         }
     }
     else 
     {
-        (node->parent->balance)--;
-        return node->parent;
+        (node->balance)--;
+        if (node->balance == 0 || node->parent == NULL) {
+            ascending_result.parent = NULL;
+        }
+        else
+        {
+            if (node->parent->left == node) {
+                ascending_result.child_side = AVL_TREE_ASCENDING_CHILD_SIDE_LEFT;
+            }
+            else {
+                ascending_result.child_side = AVL_TREE_ASCENDING_CHILD_SIDE_RIGHT;
+            }
+            ascending_result.parent = node->parent;
+        }
     }
+
+    return ascending_result;
 }
 
 void
 avl_tree_restore_tree_properties_after_insert
 (
     avl_tree *tree,
-    __avl_tree_node *inserted_node
+    avl_tree_ascending_path insert_result
 )
 {
-    if (tree == NULL || inserted_node == NULL)
+    if (tree == NULL)
     {
         fprintf(stderr, "avl_tree_restore_tree_properties_after_insert");
         exit(EXIT_FAILURE);
     }
 
-    __avl_tree_node *node = inserted_node;
-    do
+    avl_tree_ascending_path ascending_result =
     {
-        if (node->parent->left == node) {
-            node = avl_tree_restore_tree_properties_after_insert_up_on_the_left(tree, node);
+        .parent = insert_result.parent,
+        .child_side = insert_result.child_side
+    };
+    while (ascending_result.parent)
+    {
+        if (ascending_result.child_side == AVL_TREE_ASCENDING_CHILD_SIDE_LEFT) 
+        {
+            ascending_result 
+                = avl_tree_restore_tree_properties_after_insert_up_on_the_left(tree, ascending_result.parent);
         }
-        else {
-            node = avl_tree_restore_tree_properties_after_insert_up_on_the_right(tree, node);
+        else 
+        {
+            ascending_result 
+                = avl_tree_restore_tree_properties_after_insert_up_on_the_right(tree, ascending_result.parent);
         }
     }
-    while (node->balance != 0 && node->parent);
 }
 
-avl_tree_iterator
+avl_tree_ascending_path
 avl_tree_insert_case_non_empty_tree
 (
     avl_tree *tree,
@@ -490,23 +536,24 @@ avl_tree_insert_case_non_empty_tree
     new_node->left = NULL;
     new_node->right = NULL;
 
-    if (key < insert_node_parent->key) {
+    if (key < insert_node_parent->key) 
+    {
         insert_node_parent->left = new_node;
+        return (avl_tree_ascending_path)
+        {
+            .parent = insert_node_parent,
+            .child_side = AVL_TREE_ASCENDING_CHILD_SIDE_LEFT
+        };
     }
-    else {
+    else 
+    {
         insert_node_parent->right = new_node;
+        return (avl_tree_ascending_path)
+        {
+            .parent = insert_node_parent,
+            .child_side = AVL_TREE_ASCENDING_CHILD_SIDE_RIGHT
+        };
     }
-
-    avl_tree_restore_tree_properties_after_insert(tree, new_node);
-    avl_tree_restore_sentinel_properties_after_insert(tree, new_node);
-
-    (tree->__size)++;
-
-    avl_tree_iterator it;
-    it.__tree = tree;
-    it.__node = new_node;
-
-    return it;
 }
 
 avl_tree_iterator
@@ -524,8 +571,9 @@ avl_tree_insert
     }
 
     __avl_tree_node * find_result = __avl_tree_find(tree, key);
+    avl_tree_ascending_path insert_result;
     if (find_result == NULL) {
-        return avl_tree_insert_case_empty_tree(tree, key, value);
+        insert_result = avl_tree_insert_case_empty_tree(tree, key, value);
     }
     else if (find_result->key == key)
     {
@@ -537,8 +585,30 @@ avl_tree_insert
         return it;
     }
     else {
-        return avl_tree_insert_case_non_empty_tree(tree, key, value, find_result);
+        insert_result = avl_tree_insert_case_non_empty_tree(tree, key, value, find_result);
     }
+
+    __avl_tree_node *inserted_node;
+    if (find_result == NULL) {
+        inserted_node = tree->__sentinel.root;
+    }
+    else
+    {
+        if (key < find_result->key) {
+            inserted_node = find_result->left;
+        }
+        else {
+            inserted_node = find_result->right;
+        }
+    }
+    avl_tree_restore_sentinel_properties_after_insert(tree, inserted_node);
+    avl_tree_restore_tree_properties_after_insert(tree, insert_result);
+    (tree->__size)++;
+    
+    avl_tree_iterator it;
+    it.__tree = tree;
+    it.__node = inserted_node;
+    return it;
 }
 
 __avl_tree_node *
@@ -1076,29 +1146,64 @@ avl_tree_erase_case_zero_children
     return erase_result;
 }
 
-// TODO нужно в restore sentinel properties after insert добавить случай когда мы вставили узел и он единственный узел в дереве
-// и убрать этот функционал из функции вставки
+typedef struct avl_tree_erase_node_relatives
+{
+    __avl_tree_node *parent;
+    __avl_tree_node *left;
+    __avl_tree_node *right;
+} avl_tree_erase_node_relatives;
+
+typedef enum avl_tree_update_sentinel : uint8_t
+{
+    AVL_TREE_UPDATE_SENTINEL_LEFT,
+    AVL_TREE_UPDATE_SENTINEL_RIGHT,
+    AVL_TREE_UPDATE_SENTINEL_MAYBE_ROOT
+} avl_tree_update_sentinel_node;
 
 void
 avl_tree_restore_sentinel_properties_after_erase
 (
     avl_tree *tree,
-    int erase_key,
-    avl_tree_ascending_path erase_result
+    avl_tree_erase_node_relatives *relatives,
+    avl_tree_update_sentinel_node update_sentinel_node
 )
 {
-    if (erase_result.parent == NULL)
+    if (tree == NULL || relatives == NULL) 
+    {
+        fprintf(stderr, "avl_tree_restore_sentinel_properties_after_erase");
+        exit(EXIT_FAILURE);
+    }
+
+    if (relatives->parent == NULL && relatives->left == NULL && relatives->right == NULL)
+    // Мы удалили последний элемент из дерева (корень)
     {
         tree->__sentinel.left = NULL;
         tree->__sentinel.root = NULL;
         tree->__sentinel.right = NULL;
     }
-    else
+    else if (update_sentinel_node == AVL_TREE_UPDATE_SENTINEL_LEFT)
     {
-        // if (tree->__sentinel.left->key == erase_key)
-        // {
-        //     tree->__sentinel.left = 
-        // }
+        if (relatives->right) {
+            tree->__sentinel.left = relatives->right;
+        }
+        else {
+            tree->__sentinel.left = relatives->parent;
+        }
+    }
+    else if (update_sentinel_node == AVL_TREE_UPDATE_SENTINEL_RIGHT)
+    {
+        if (relatives->left) {
+            tree->__sentinel.right = relatives->left;
+        }
+        else {
+            tree->__sentinel.right = relatives->parent;
+        }
+    }
+    else if (tree->__sentinel.root->right == NULL) {
+        tree->__sentinel.right = tree->__sentinel.root;
+    }
+    else if (tree->__sentinel.root->left == NULL) {
+        tree->__sentinel.left = tree->__sentinel.root;
     }
 }
 
@@ -1120,6 +1225,24 @@ avl_tree_erase
         return;
     }
 
+    avl_tree_update_sentinel_node update_sentinel_node;
+    if (node == tree->__sentinel.left) {
+        update_sentinel_node = AVL_TREE_UPDATE_SENTINEL_LEFT;
+    }
+    else if (node == tree->__sentinel.right) {
+        update_sentinel_node = AVL_TREE_UPDATE_SENTINEL_RIGHT;
+    }
+    else {
+        update_sentinel_node = AVL_TREE_UPDATE_SENTINEL_MAYBE_ROOT;
+    }
+    
+    avl_tree_erase_node_relatives relatives = 
+    {
+        .parent = node->parent,
+        .left = node->left,
+        .right = node->right 
+    };
+
     avl_tree_ascending_path erase_result;
     if (node->left && node->right) {
         erase_result = avl_tree_erase_case_two_children(tree, node);
@@ -1131,49 +1254,7 @@ avl_tree_erase
         erase_result = avl_tree_erase_case_zero_children(tree, node);
     }
 
+    avl_tree_restore_sentinel_properties_after_erase(tree, &relatives, update_sentinel_node);
     avl_tree_restore_tree_properties_after_erase(tree, erase_result);
-    avl_tree_restore_sentinel_properties_after_erase(tree, key, erase_result);
     (tree->__size)--;
-}
-
-static void
-__avl_tree_printf_helper
-(
-    __avl_tree_node *node,
-    size_t level
-)
-{
-    if (node == NULL) {
-        return;
-    }
-
-    __avl_tree_printf_helper(node->right, level + 1);
-
-    printf("%*s%d (%d) [%d]\n",
-           (int)(level * 4), "",
-           node->key,
-           node->value,
-           node->balance);
-
-    __avl_tree_printf_helper(node->left, level + 1);
-}
-
-void
-__avl_tree_printf
-(
-    avl_tree *tree
-)
-{
-    if (tree == NULL)
-    {
-        fprintf(stderr, "__avl_tree_printf");
-        exit(EXIT_FAILURE);
-    }
-
-    if (tree->__sentinel.root == NULL) {
-        printf("\n");
-    }
-    else {
-        __avl_tree_printf_helper(tree->__sentinel.root, 0);
-    }
 }

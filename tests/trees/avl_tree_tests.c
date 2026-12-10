@@ -1518,6 +1518,50 @@ test_avl_tree_erase_check_properties(void)
 }
 
 static void
+test_avl_tree_insert_check_properties(void)
+{
+    enum { AVL_TEST_NODE_COUNT = 1000 };
+
+    avl_tree tree = {0};
+
+    int keys[AVL_TEST_NODE_COUNT];
+
+    for (int i = 0; i < AVL_TEST_NODE_COUNT; ++i)
+    {
+        keys[i] = i;
+    }
+
+    srand(42);
+
+    for (int i = AVL_TEST_NODE_COUNT - 1; i > 0; --i)
+    {
+        int j = rand() % (i + 1);
+
+        int tmp = keys[i];
+        keys[i] = keys[j];
+        keys[j] = tmp;
+    }
+
+    for (int i = 0; i < AVL_TEST_NODE_COUNT; ++i)
+    {
+        avl_tree_insert(&tree, keys[i], keys[i]);
+
+        size_t count = 0;
+
+        __avl_tree_test_check_properties
+        (
+            tree.__sentinel.root,
+            NULL,
+            -1,
+            AVL_TEST_NODE_COUNT,
+            &count
+        );
+
+        assert(count == (size_t)i + 1);
+    }
+}
+
+static void
 test_avl_tree_erase_left_right_rotation_at_root(void)
 {
     avl_tree tree = {0};
@@ -1706,8 +1750,139 @@ test_avl_tree_erase_right_left_rotation_at_root(void)
     assert(root->left->left->right->right == NULL);
 }
 
-// TODO тест на end-итератор
+static void
+assert_avl_tree_sentinel
+(
+    const avl_tree *tree,
+    const int *left_key,
+    const int *right_key
+)
+{
+    if (tree->__size == 0)
+    {
+        assert(tree->__sentinel.root == NULL);
+        assert(tree->__sentinel.left == NULL);
+        assert(tree->__sentinel.right == NULL);
+
+        return;
+    }
+
+    assert(tree->__sentinel.root != NULL);
+    assert(tree->__sentinel.left != NULL);
+    assert(tree->__sentinel.right != NULL);
+
+    assert(tree->__sentinel.root->parent == NULL);
+
+    assert(tree->__sentinel.left->left == NULL);
+    assert(tree->__sentinel.right->right == NULL);
+
+    assert(tree->__sentinel.left->key == *left_key);
+    assert(tree->__sentinel.right->key == *right_key);
+}
+
+static void
+test_avl_tree_insert_sentinel(void)
+{
+    avl_tree tree = {0};
+
+    int left;
+    int right;
+
+    assert_avl_tree_sentinel(&tree, NULL, NULL);
+
+    avl_tree_insert(&tree, 10, 10);
+
+    left = 10;
+    right = 10;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, 50, 50);
+
+    left = 10;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, 1, 1);
+
+    left = 1;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, 30, 30);
+
+    left = 1;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, 70, 70);
+
+    left = 1;
+    right = 70;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, -10, -10);
+
+    left = -10;
+    right = 70;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_insert(&tree, 100, 100);
+
+    left = -10;
+    right = 100;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+}
+
+static void
+test_avl_tree_erase_sentinel(void)
+{
+    avl_tree tree = {0};
+
+    int left;
+    int right;
+
+    avl_tree_insert(&tree, 10, 10);
+    avl_tree_insert(&tree, 50, 50);
+    avl_tree_insert(&tree, 1, 1);
+    avl_tree_insert(&tree, 30, 30);
+    avl_tree_insert(&tree, 70, 70);
+
+    left = 1;
+    right = 70;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_erase(&tree, 1);
+
+    left = 10;
+    right = 70;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_erase(&tree, 70);
+
+    left = 10;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_erase(&tree, 30);
+
+    left = 10;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_erase(&tree, 10);
+
+    left = 50;
+    right = 50;
+    assert_avl_tree_sentinel(&tree, &left, &right);
+
+    avl_tree_erase(&tree, 50);
+
+    assert_avl_tree_sentinel(&tree, NULL, NULL);
+}
+
+// TODO тест на end-итератор (что можно сдвинуть его назад и он начнет указывать на last)
 // TODO тест на проверку что итераторы принадлежат разным деревьям
+// TODO тест на сентинелы во вставке и удалении
 
 int 
 main(void)
@@ -1746,14 +1921,17 @@ main(void)
     test_avl_tree_erase_node_with_right_child();
     test_avl_tree_erase_root_with_two_children();
     test_avl_tree_erase_nonexistent_key();
-    test_avl_tree_erase_left_right_rotation();
+    test_avl_tree_erase_left_right_rotation();    
     test_avl_tree_erase_right_left_rotation();
     test_avl_tree_erase_left_right_rotation_in_subtree();
     test_avl_tree_erase_right_left_rotation_in_subtree();
     test_avl_tree_check_properties();
     test_avl_tree_erase_check_properties();
+    test_avl_tree_insert_check_properties();
     test_avl_tree_erase_left_right_rotation_at_root();
     test_avl_tree_erase_right_left_rotation_at_root();
+    test_avl_tree_insert_sentinel();
+    test_avl_tree_erase_sentinel();
 
     puts("All tests are passed");
     return EXIT_SUCCESS;
