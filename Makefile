@@ -9,6 +9,7 @@ SORTING_TESTS = tests/sorting/counting_sort_tests.c
 
 # Common tree helpers
 TREES_COMMON_SRC = src/trees/helpers.c
+TREES_COMMON_TESTS = tests/trees/helpers_tests.c
 
 # AVL tree
 AVL_TREE_SRC = src/trees/avl_tree.c
@@ -19,6 +20,7 @@ RB_TREE_SRC = src/trees/rb_tree.c
 RB_TREE_TESTS = tests/trees/rb_tree_tests.c
 
 TARGETS = $(BUILD_DIR)/counting_sort_tests \
+          $(BUILD_DIR)/helpers_tests \
           $(BUILD_DIR)/avl_tree_tests
 
 ifneq ($(shell test -s $(RB_TREE_TESTS) && echo yes),)
@@ -37,10 +39,16 @@ $(BUILD_DIR):
 $(BUILD_DIR)/counting_sort_tests: $(SORTING_SRC) $(SORTING_TESTS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
-$(BUILD_DIR)/avl_tree_tests: $(AVL_TREE_SRC) $(TREES_COMMON_SRC) $(AVL_TREE_TESTS) | $(BUILD_DIR)
+$(BUILD_DIR)/helpers.o: $(TREES_COMMON_SRC) include/trees/helpers.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/helpers_tests: $(TREES_COMMON_TESTS) $(BUILD_DIR)/helpers.o | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
-$(BUILD_DIR)/rb_tree_tests: $(RB_TREE_SRC) $(TREES_COMMON_SRC) $(RB_TREE_TESTS) | $(BUILD_DIR)
+$(BUILD_DIR)/avl_tree_tests: $(AVL_TREE_SRC) $(BUILD_DIR)/helpers.o $(AVL_TREE_TESTS) | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(BUILD_DIR)/rb_tree_tests: $(RB_TREE_SRC) $(BUILD_DIR)/helpers.o $(RB_TREE_TESTS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
 clean:
