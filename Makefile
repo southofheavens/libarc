@@ -3,14 +3,27 @@ CFLAGS = -std=c11 -Wall -Wextra -g -O0 -Iinclude
 
 BUILD_DIR = build
 
+# Counting sort
 SORTING_SRC = src/sorting/counting_sort.c
 SORTING_TESTS = tests/sorting/counting_sort_tests.c
 
-TREES_SRC = src/trees/avl_tree.c
-TREES_TESTS = tests/trees/avl_tree_tests.c
+# Common tree helpers
+TREES_COMMON_SRC = src/trees/helpers.c
+
+# AVL tree
+AVL_TREE_SRC = src/trees/avl_tree.c
+AVL_TREE_TESTS = tests/trees/avl_tree_tests.c
+
+# Red-black tree
+RB_TREE_SRC = src/trees/rb_tree.c
+RB_TREE_TESTS = tests/trees/rb_tree_tests.c
 
 TARGETS = $(BUILD_DIR)/counting_sort_tests \
           $(BUILD_DIR)/avl_tree_tests
+
+ifneq ($(shell test -s $(RB_TREE_TESTS) && echo yes),)
+TARGETS += $(BUILD_DIR)/rb_tree_tests
+endif
 
 .PHONY: all tests clean
 
@@ -24,7 +37,10 @@ $(BUILD_DIR):
 $(BUILD_DIR)/counting_sort_tests: $(SORTING_SRC) $(SORTING_TESTS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
-$(BUILD_DIR)/avl_tree_tests: $(TREES_SRC) $(TREES_TESTS) | $(BUILD_DIR)
+$(BUILD_DIR)/avl_tree_tests: $(AVL_TREE_SRC) $(TREES_COMMON_SRC) $(AVL_TREE_TESTS) | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(BUILD_DIR)/rb_tree_tests: $(RB_TREE_SRC) $(TREES_COMMON_SRC) $(RB_TREE_TESTS) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
 clean:
