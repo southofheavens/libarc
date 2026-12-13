@@ -455,6 +455,7 @@ avl_tree_insert_case_non_empty_tree
     }
 }
 
+// TODO убрать функцию вставки в пустое дерево и свести все к одной функции
 __avl_tree_node *
 avl_tree_insert
 (

@@ -21,8 +21,25 @@ struct __rb_tree_node
 
 typedef struct rb_tree
 {
-    __rb_tree_node *root;
+    __rb_tree_node *__root;
     size_t __size;
 } rb_tree;
+
+rb_tree
+rb_tree_create(void);
+
+void
+rb_tree_destroy
+(
+    rb_tree *tree
+);
+
+__rb_tree_node *
+rb_tree_insert
+(
+    rb_tree *tree,
+    int key,
+    int value
+);
 
 #endif // __INCLUDE_TREES_RB_TREE_H__
