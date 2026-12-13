@@ -22,34 +22,21 @@ avl_tree_create(void)
     return (avl_tree){0};
 }
 
-__avl_tree_node *
-__avl_tree_find
+void
+avl_tree_destroy
 (
-    avl_tree *tree,
-    int key
+    avl_tree *tree
 )
 {
-    if (tree == NULL) 
+    if (tree == NULL)
     {
-        fprintf(stderr, "__avl_tree_find");
+        fprintf(stderr, "avl_tree_destroy");
         exit(EXIT_FAILURE);
     }
 
-    __avl_tree_node *node = tree->__root;
-    while (node)
-    {
-        if (node->key == key || (key > node->key && node->node_base.right == NULL) || (key < node->key && node->node_base.left == NULL)) {
-            return node;
-        }
-        
-        if (key > node->key) {
-            node = (__avl_tree_node *)node->node_base.right;
-        }
-        else {
-            node = (__avl_tree_node *)node->node_base.left;
-        }
+    if (tree->__root != NULL) {
+        __tree_destroy_helper((__tree_node_base *)(tree->__root));
     }
-    return NULL;
 }
 
 __avl_tree_node *
@@ -65,8 +52,8 @@ avl_tree_find
         exit(EXIT_FAILURE);
     }
 
-    __avl_tree_node *node = __avl_tree_find(tree, key);
-    return node && node->key == key ? node : NULL;
+    __avl_tree_node *node = (__avl_tree_node *)__tree_find_or_parent((__tree_node_base *)tree->__root, key);
+    return node && node->node_base.key == key ? node : NULL;
 }
 
 static avl_tree_ascending_path
@@ -91,9 +78,12 @@ avl_tree_insert_case_empty_tree
     }
 
     new_node->balance = 0;
-    new_node->key = key;
-    new_node->value = value;
-    new_node->node_base = (__tree_node_base){0};
+    new_node->node_base = (__tree_node_base)
+    {
+        .parent = NULL,
+        .key = key,
+        .value = value
+    };
 
     tree->__root = new_node;
 
@@ -438,13 +428,14 @@ avl_tree_insert_case_non_empty_tree
     }
 
     new_node->balance = 0;
-    new_node->key = key;
-    new_node->value = value;
-    new_node->node_base.parent = (__tree_node_base *)insert_node_parent;
-    new_node->node_base.left = NULL;
-    new_node->node_base.right = NULL;
+    new_node->node_base = (__tree_node_base)
+    {
+        .parent = (__tree_node_base *)insert_node_parent,
+        .key = key,
+        .value = value
+    };
 
-    if (key < insert_node_parent->key) 
+    if (key < insert_node_parent->node_base.key) 
     {
         insert_node_parent->node_base.left = (__tree_node_base *)new_node;
         return (avl_tree_ascending_path)
@@ -478,12 +469,12 @@ avl_tree_insert
         exit(EXIT_FAILURE);
     }
 
-    __avl_tree_node * find_result = __avl_tree_find(tree, key);
+    __avl_tree_node *find_result = (__avl_tree_node *)__tree_find_or_parent((__tree_node_base *)tree->__root, key);
     avl_tree_ascending_path insert_result;
     if (find_result == NULL) {
         insert_result = avl_tree_insert_case_empty_tree(tree, key, value);
     }
-    else if (find_result->key == key)
+    else if (find_result->node_base.key == key)
     {
         return find_result;
     }
@@ -497,7 +488,7 @@ avl_tree_insert
     }
     else
     {
-        if (key < find_result->key) {
+        if (key < find_result->node_base.key) {
             inserted_node = (__avl_tree_node *)(find_result->node_base.left);
         }
         else {
@@ -893,8 +884,8 @@ avl_tree_erase_case_two_children
     }
 
     __avl_tree_node *replacement_node = (__avl_tree_node *)__tree_find_min_in_right_subtree(&erase_node->node_base);
-    erase_node->key = replacement_node->key;
-    erase_node->value = replacement_node->value;
+    erase_node->node_base.key = replacement_node->node_base.key;
+    erase_node->node_base.value = replacement_node->node_base.value;
 
     if (replacement_node->node_base.left || replacement_node->node_base.right) {
         return avl_tree_erase_case_one_children(tree, replacement_node);
@@ -929,8 +920,8 @@ avl_tree_erase_case_one_left_children
             erase_node->node_base.left = NULL;
         }
 
-        erase_node->key = replacement_node->key;
-        erase_node->value = replacement_node->value;
+        erase_node->node_base.key = replacement_node->node_base.key;
+        erase_node->node_base.value = replacement_node->node_base.value;
         erase_node->balance = replacement_node->balance;
 
         free(replacement_node);
@@ -953,8 +944,8 @@ avl_tree_erase_case_one_left_children
     }
     else
     {
-        erase_node->key = replacement_node->key;
-        erase_node->value = replacement_node->value;
+        erase_node->node_base.key = replacement_node->node_base.key;
+        erase_node->node_base.value = replacement_node->node_base.value;
 
         if (replacement_node->node_base.left || replacement_node->node_base.right) {
             return avl_tree_erase_case_one_children(tree, replacement_node);
@@ -990,8 +981,8 @@ avl_tree_erase_case_one_right_children
             erase_node->node_base.right = NULL;
         }
 
-        erase_node->key = replacement_node->key;
-        erase_node->value = replacement_node->value;
+        erase_node->node_base.key = replacement_node->node_base.key;
+        erase_node->node_base.value = replacement_node->node_base.value;
         erase_node->balance = replacement_node->balance;
 
         free(replacement_node);
@@ -1014,8 +1005,8 @@ avl_tree_erase_case_one_right_children
     }
     else
     {
-        erase_node->key = replacement_node->key;
-        erase_node->value = replacement_node->value;
+        erase_node->node_base.key = replacement_node->node_base.key;
+        erase_node->node_base.value = replacement_node->node_base.value;
 
         if (replacement_node->node_base.left || replacement_node->node_base.right) {
             return avl_tree_erase_case_one_children(tree, replacement_node);

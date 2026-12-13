@@ -4,6 +4,133 @@
 #include <stdio.h>
 
 static void
+test_find_or_parent_empty(void)
+{
+    assert(__tree_find_or_parent(NULL, 10) == NULL);
+}
+
+static void
+test_find_or_parent_single_node(void)
+{
+    __tree_node_base node = {.key = 10};
+
+    __tree_node_base *root = &node;
+
+    assert(__tree_find_or_parent(root, 10) == &node);
+
+    /* Missing keys. */
+    assert(__tree_find_or_parent(root, 5) == &node);
+    assert(__tree_find_or_parent(root, 15) == &node);
+
+    assert(node.left == NULL);
+    assert(node.right == NULL);
+}
+
+static void
+test_find_or_parent_existing(void)
+{
+    __tree_node_base n10 = {.key = 10};
+    __tree_node_base n5  = {.key = 5};
+    __tree_node_base n20 = {.key = 20};
+    __tree_node_base n15 = {.key = 15};
+    __tree_node_base n30 = {.key = 30};
+
+    n10.left = &n5;
+    n10.right = &n20;
+
+    n5.parent = &n10;
+
+    n20.parent = &n10;
+    n20.left = &n15;
+    n20.right = &n30;
+
+    n15.parent = &n20;
+    n30.parent = &n20;
+
+    __tree_node_base *root = &n10;
+
+    assert(__tree_find_or_parent(root, 10) == &n10);
+    assert(__tree_find_or_parent(root, 5) == &n5);
+    assert(__tree_find_or_parent(root, 20) == &n20);
+    assert(__tree_find_or_parent(root, 15) == &n15);
+    assert(__tree_find_or_parent(root, 30) == &n30);
+}
+
+static void
+test_find_or_parent_missing(void)
+{
+    __tree_node_base n10 = {.key = 10};
+    __tree_node_base n5  = {.key = 5};
+    __tree_node_base n20 = {.key = 20};
+    __tree_node_base n15 = {.key = 15};
+    __tree_node_base n30 = {.key = 30};
+
+    n10.left = &n5;
+    n10.right = &n20;
+
+    n5.parent = &n10;
+
+    n20.parent = &n10;
+    n20.left = &n15;
+    n20.right = &n30;
+
+    n15.parent = &n20;
+    n30.parent = &n20;
+
+    __tree_node_base *root = &n10;
+
+    /* Missing key smaller than minimum. */
+    assert(__tree_find_or_parent(root, 3) == &n5);
+    assert(n5.left == NULL);
+
+    /* Missing key between 5 and 10. */
+    assert(__tree_find_or_parent(root, 7) == &n5);
+    assert(n5.right == NULL);
+
+    /* Missing key between 10 and 15. */
+    assert(__tree_find_or_parent(root, 12) == &n15);
+    assert(n15.left == NULL);
+
+    /* Missing key between 15 and 20. */
+    assert(__tree_find_or_parent(root, 17) == &n15);
+    assert(n15.right == NULL);
+
+    /* Missing key greater than maximum. */
+    assert(__tree_find_or_parent(root, 35) == &n30);
+    assert(n30.right == NULL);
+}
+
+static void
+test_find_or_parent_deep_missing(void)
+{
+    __tree_node_base n50 = {.key = 50};
+    __tree_node_base n30 = {.key = 30};
+    __tree_node_base n70 = {.key = 70};
+    __tree_node_base n20 = {.key = 20};
+    __tree_node_base n40 = {.key = 40};
+    __tree_node_base n35 = {.key = 35};
+
+    n50.left = &n30;
+    n50.right = &n70;
+    n30.parent = &n50;
+    n70.parent = &n50;
+
+    n30.left = &n20;
+    n30.right = &n40;
+    n20.parent = &n30;
+    n40.parent = &n30;
+
+    n40.left = &n35;
+    n35.parent = &n40;
+
+    __tree_node_base *root = &n50;
+
+    assert(__tree_find_or_parent(root, 34) == &n35);
+    assert(__tree_find_or_parent(root, 36) == &n35);
+    assert(__tree_find_or_parent(root, 37) == &n35);
+}
+
+static void
 test_rotations_with_parent(void)
 {
     __tree_node_base n10 = {0};
@@ -378,12 +505,12 @@ static void
 test_find_extremes_with_child(void)
 {
     __tree_node_base n20 = {0};
-    __tree_node_base n10 = {&n20, NULL, NULL};
-    __tree_node_base n30 = {&n20, NULL, NULL};
-    __tree_node_base n15 = {&n10, NULL, NULL};
-    __tree_node_base n25 = {&n30, NULL, NULL};
-    __tree_node_base n12 = {&n15, NULL, NULL};
-    __tree_node_base n28 = {&n25, NULL, NULL};
+    __tree_node_base n10 = {.parent = &n20};
+    __tree_node_base n30 = {.parent = &n20};
+    __tree_node_base n15 = {.parent = &n10};
+    __tree_node_base n25 = {.parent = &n30};
+    __tree_node_base n12 = {.parent = &n15};
+    __tree_node_base n28 = {.parent = &n25};
 
     n20.left = &n10;
     n20.right = &n30;
@@ -409,6 +536,11 @@ test_find_extremes_at_leaf(void)
 int
 main(void)
 {
+    test_find_or_parent_empty();
+    test_find_or_parent_single_node();
+    test_find_or_parent_existing();
+    test_find_or_parent_missing();
+    test_find_or_parent_deep_missing();
     test_rotations_with_parent();
     test_rotations_at_root();
     test_find_max_in_left_subtree_single_node();

@@ -16,21 +16,12 @@ struct __rb_tree_node
 {
     __tree_node_base node_base;
 
-    int key;
-    int value;
     __rb_tree_node_color color : 1;
 };
 
-typedef struct __rb_tree_sentinel
-{
-    __rb_tree_node *root;
-    __rb_tree_node *left;
-    __rb_tree_node *right;
-} __rb_tree_sentinel;
-
 typedef struct rb_tree
 {
-    __rb_tree_sentinel __sentinel;
+    __rb_tree_node *root;
     size_t __size;
 } rb_tree;
 

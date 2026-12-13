@@ -2,143 +2,7 @@
 
 #include <assert.h>
 #include <stdio.h>
-
-static void
-test_avl_tree_helper_find_empty(void)
-{
-    avl_tree tree = {0};
-
-    assert(__avl_tree_find(&tree, 10) == NULL);
-}
-
-static void
-test_avl_tree_helper_find_single_node(void)
-{
-    __avl_tree_node node = {.key = 10};
-
-    avl_tree tree = {0};
-    tree.__root = &node;
-    tree.__size = 1;
-
-    assert(__avl_tree_find(&tree, 10) == &node);
-
-    /* Missing keys. */
-    assert(__avl_tree_find(&tree, 5) == &node);
-    assert(__avl_tree_find(&tree, 15) == &node);
-
-    assert(((__avl_tree_node *)(node.node_base.left)) == NULL);
-    assert(((__avl_tree_node *)(node.node_base.right)) == NULL);
-}
-
-static void
-test_avl_tree_helper_find_existing(void)
-{
-    __avl_tree_node n10 = {.key = 10};
-    __avl_tree_node n5  = {.key = 5};
-    __avl_tree_node n20 = {.key = 20};
-    __avl_tree_node n15 = {.key = 15};
-    __avl_tree_node n30 = {.key = 30};
-
-    n10.node_base.left = &n5.node_base;
-    n10.node_base.right = &n20.node_base;
-
-    n5.node_base.parent = &n10.node_base;
-
-    n20.node_base.parent = &n10.node_base;
-    n20.node_base.left = &n15.node_base;
-    n20.node_base.right = &n30.node_base;
-
-    n15.node_base.parent = &n20.node_base;
-    n30.node_base.parent = &n20.node_base;
-
-    avl_tree tree = {0};
-    tree.__root = &n10;
-    tree.__size = 5;
-
-    assert(__avl_tree_find(&tree, 10) == &n10);
-    assert(__avl_tree_find(&tree, 5) == &n5);
-    assert(__avl_tree_find(&tree, 20) == &n20);
-    assert(__avl_tree_find(&tree, 15) == &n15);
-    assert(__avl_tree_find(&tree, 30) == &n30);
-}
-
-static void
-test_avl_tree_helper_find_missing(void)
-{
-    __avl_tree_node n10 = {.key = 10};
-    __avl_tree_node n5  = {.key = 5};
-    __avl_tree_node n20 = {.key = 20};
-    __avl_tree_node n15 = {.key = 15};
-    __avl_tree_node n30 = {.key = 30};
-
-    n10.node_base.left = &n5.node_base;
-    n10.node_base.right = &n20.node_base;
-
-    n5.node_base.parent = &n10.node_base;
-
-    n20.node_base.parent = &n10.node_base;
-    n20.node_base.left = &n15.node_base;
-    n20.node_base.right = &n30.node_base;
-
-    n15.node_base.parent = &n20.node_base;
-    n30.node_base.parent = &n20.node_base;
-
-    avl_tree tree = {0};
-    tree.__root = &n10;
-    tree.__size = 5;
-
-    /* Missing key smaller than minimum. */
-    assert(__avl_tree_find(&tree, 3) == &n5);
-    assert(((__avl_tree_node *)(n5.node_base.left)) == NULL);
-
-    /* Missing key between 5 and 10. */
-    assert(__avl_tree_find(&tree, 7) == &n5);
-    assert(((__avl_tree_node *)(n5.node_base.right)) == NULL);
-
-    /* Missing key between 10 and 15. */
-    assert(__avl_tree_find(&tree, 12) == &n15);
-    assert(((__avl_tree_node *)(n15.node_base.left)) == NULL);
-
-    /* Missing key between 15 and 20. */
-    assert(__avl_tree_find(&tree, 17) == &n15);
-    assert(((__avl_tree_node *)(n15.node_base.right)) == NULL);
-
-    /* Missing key greater than maximum. */
-    assert(__avl_tree_find(&tree, 35) == &n30);
-    assert(((__avl_tree_node *)(n30.node_base.right)) == NULL);
-}
-
-static void
-test_avl_tree_helper_find_deep_missing(void)
-{
-    __avl_tree_node n50 = {.key = 50};
-    __avl_tree_node n30 = {.key = 30};
-    __avl_tree_node n70 = {.key = 70};
-    __avl_tree_node n20 = {.key = 20};
-    __avl_tree_node n40 = {.key = 40};
-    __avl_tree_node n35 = {.key = 35};
-
-    n50.node_base.left = &n30.node_base;
-    n50.node_base.right = &n70.node_base;
-    n30.node_base.parent = &n50.node_base;
-    n70.node_base.parent = &n50.node_base;
-
-    n30.node_base.left = &n20.node_base;
-    n30.node_base.right = &n40.node_base;
-    n20.node_base.parent = &n30.node_base;
-    n40.node_base.parent = &n30.node_base;
-
-    n40.node_base.left = &n35.node_base;
-    n35.node_base.parent = &n40.node_base;
-
-    avl_tree tree = {0};
-    tree.__root = &n50;
-    tree.__size = 6;
-
-    assert(__avl_tree_find(&tree, 34) == &n35);
-    assert(__avl_tree_find(&tree, 36) == &n35);
-    assert(__avl_tree_find(&tree, 37) == &n35);
-}
+#include <time.h>
 
 static void
 test_avl_tree_insert_left_left(void)
@@ -154,20 +18,22 @@ test_avl_tree_insert_left_left(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 2);
+    assert(root->node_base.key == 2);
     assert(root->balance == 0);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 2);
+    assert(tree.__root->node_base.key == 2);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -184,20 +50,22 @@ test_avl_tree_insert_left_right(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 2);
+    assert(root->node_base.key == 2);
     assert(root->balance == 0);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 2);
+    assert(tree.__root->node_base.key == 2);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -214,20 +82,22 @@ test_avl_tree_insert_right_right(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 2);
+    assert(root->node_base.key == 2);
     assert(root->balance == 0);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 2);
+    assert(tree.__root->node_base.key == 2);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -244,20 +114,22 @@ test_avl_tree_insert_right_left(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 2);
+    assert(root->node_base.key == 2);
     assert(root->balance == 0);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 2);
+    assert(tree.__root->node_base.key == 2);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -278,27 +150,29 @@ test_avl_tree_insert_left_left_subtree(void)
     assert(tree.__size == 5);
 
     assert(root != NULL);
-    assert(root->key == 10);
+    assert(root->node_base.key == 10);
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 20);
 
     assert(subtree != NULL);
-    assert(subtree->key == 2);
+    assert(subtree->node_base.key == 2);
     assert(subtree->balance == 0);
     assert(((__avl_tree_node *)(subtree->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.left)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(subtree->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(subtree->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.left))->node_base.parent)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(subtree->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(subtree->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.right))->node_base.parent)) == subtree);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -319,27 +193,29 @@ test_avl_tree_insert_left_right_subtree(void)
     assert(tree.__size == 5);
 
     assert(root != NULL);
-    assert(root->key == 10);
+    assert(root->node_base.key == 10);
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 20);
 
     assert(subtree != NULL);
-    assert(subtree->key == 2);
+    assert(subtree->node_base.key == 2);
     assert(subtree->balance == 0);
     assert(((__avl_tree_node *)(subtree->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.left)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.left))->key == 1);
+    assert(((__avl_tree_node *)(subtree->node_base.left))->node_base.key == 1);
     assert(((__avl_tree_node *)(subtree->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.left))->node_base.parent)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.right))->key == 3);
+    assert(((__avl_tree_node *)(subtree->node_base.right))->node_base.key == 3);
     assert(((__avl_tree_node *)(subtree->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.right))->node_base.parent)) == subtree);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -360,27 +236,29 @@ test_avl_tree_insert_right_right_subtree(void)
     assert(tree.__size == 5);
 
     assert(root != NULL);
-    assert(root->key == 20);
+    assert(root->node_base.key == 20);
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 10);
 
     assert(subtree != NULL);
-    assert(subtree->key == 40);
+    assert(subtree->node_base.key == 40);
     assert(subtree->balance == 0);
     assert(((__avl_tree_node *)(subtree->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.right)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.left))->key == 30);
+    assert(((__avl_tree_node *)(subtree->node_base.left))->node_base.key == 30);
     assert(((__avl_tree_node *)(subtree->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.left))->node_base.parent)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.right))->key == 50);
+    assert(((__avl_tree_node *)(subtree->node_base.right))->node_base.key == 50);
     assert(((__avl_tree_node *)(subtree->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.right))->node_base.parent)) == subtree);
 
-    assert(tree.__root->key == 20);
+    assert(tree.__root->node_base.key == 20);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -401,27 +279,29 @@ test_avl_tree_insert_right_left_subtree(void)
     assert(tree.__size == 5);
 
     assert(root != NULL);
-    assert(root->key == 20);
+    assert(root->node_base.key == 20);
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 10);
 
     assert(subtree != NULL);
-    assert(subtree->key == 40);
+    assert(subtree->node_base.key == 40);
     assert(subtree->balance == 0);
     assert(((__avl_tree_node *)(subtree->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.right)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.left))->key == 30);
+    assert(((__avl_tree_node *)(subtree->node_base.left))->node_base.key == 30);
     assert(((__avl_tree_node *)(subtree->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.left))->node_base.parent)) == subtree);
 
     assert(((__avl_tree_node *)(subtree->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(subtree->node_base.right))->key == 50);
+    assert(((__avl_tree_node *)(subtree->node_base.right))->node_base.key == 50);
     assert(((__avl_tree_node *)(subtree->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(subtree->node_base.right))->node_base.parent)) == subtree);
 
-    assert(tree.__root->key == 20);
+    assert(tree.__root->node_base.key == 20);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -431,28 +311,30 @@ test_avl_tree_insert_existing_element(void)
 
     __avl_tree_node *first = avl_tree_insert(&tree, 10, 100);
     assert(first != NULL);
-    assert(first->key == 10);
-    assert(first->value == 100);
+    assert(first->node_base.key == 10);
+    assert(first->node_base.value == 100);
 
     __avl_tree_node *second = avl_tree_insert(&tree, 20, 200);
     assert(second != NULL);
-    assert(second->key == 20);
-    assert(second->value == 200);
+    assert(second->node_base.key == 20);
+    assert(second->node_base.value == 200);
 
     __avl_tree_node *third = avl_tree_insert(&tree, 30, 300);
     assert(third != NULL);
-    assert(third->key == 30);
-    assert(third->value == 300);
+    assert(third->node_base.key == 30);
+    assert(third->node_base.value == 300);
 
     __avl_tree_node *existing = avl_tree_insert(&tree, 20, 999);
     assert(existing == second);
     assert(avl_tree_find(&tree, 20) == second);
     assert(avl_tree_find(&tree, 25) == NULL);
-    assert(existing->key == 20);
-    assert(existing->value == 200); 
+    assert(existing->node_base.key == 20);
+    assert(existing->node_base.value == 200); 
 
     assert(tree.__size == 3);
-    assert(tree.__root->key == 20);
+    assert(tree.__root->node_base.key == 20);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -472,36 +354,38 @@ test_avl_tree_insert_right_left_z_minus_one(void)
     assert(tree.__size == 6);
 
     assert(root != NULL);
-    assert(root->key == 12);
+    assert(root->node_base.key == 12);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 11);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 11);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 1);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 14);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 14);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 10);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 13);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 13);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
-    assert(tree.__root->key == 12);
+    assert(tree.__root->node_base.key == 12);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -518,21 +402,23 @@ test_avl_tree_insert_right_left_z_zero(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 20);
+    assert(root->node_base.key == 20);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 10);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 30);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 30);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 20);
+    assert(tree.__root->node_base.key == 20);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -552,36 +438,38 @@ test_avl_tree_insert_right_left_z_plus_one(void)
     assert(tree.__size == 6);
 
     assert(root != NULL);
-    assert(root->key == 13);
+    assert(root->node_base.key == 13);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 11);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 11);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 14);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 14);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == -1);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 10);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 12);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 12);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
-    assert(tree.__root->key == 13);
+    assert(tree.__root->node_base.key == 13);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -601,36 +489,38 @@ test_avl_tree_insert_left_right_z_minus_one(void)
     assert(tree.__size == 6);
 
     assert(root != NULL);
-    assert(root->key == 17);
+    assert(root->node_base.key == 17);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 16);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 16);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 1);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 19);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 19);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 15);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 15);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 18);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 18);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
-    assert(tree.__root->key == 17);
+    assert(tree.__root->node_base.key == 17);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -647,21 +537,23 @@ test_avl_tree_insert_left_right_z_zero(void)
     assert(tree.__size == 3);
 
     assert(root != NULL);
-    assert(root->key == 10);
+    assert(root->node_base.key == 10);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 0);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 0);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 20);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -681,36 +573,38 @@ test_avl_tree_insert_left_right_z_plus_one(void)
     assert(tree.__size == 6);
 
     assert(root != NULL);
-    assert(root->key == 18);
+    assert(root->node_base.key == 18);
     assert(root->balance == 0);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
 
     assert(((__avl_tree_node *)(root->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 16);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 16);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(root->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 19);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 19);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == -1);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 15);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 15);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 17);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 17);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)) != NULL);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
 
-    assert(tree.__root->key == 18);
+    assert(tree.__root->node_base.key == 18);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -723,6 +617,8 @@ test_avl_tree_erase_root(void)
     avl_tree_erase(&tree, 10);
 
     assert(tree.__root == NULL);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -736,13 +632,15 @@ test_avl_tree_erase_leaf(void)
 
     avl_tree_erase(&tree, 5);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
     assert(tree.__root->balance == -1);
 
     assert(((__avl_tree_node *)(tree.__root->node_base.left)) == NULL);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(tree.__root->node_base.right))->balance == 0);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -757,14 +655,16 @@ test_avl_tree_erase_node_with_left_child(void)
 
     avl_tree_erase(&tree, 5);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
     assert(tree.__root->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.left))->key == 3);
+    assert(((__avl_tree_node *)(tree.__root->node_base.left))->node_base.key == 3);
     assert(((__avl_tree_node *)(tree.__root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(tree.__root->node_base.right))->balance == 0);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -779,14 +679,16 @@ test_avl_tree_erase_node_with_right_child(void)
 
     avl_tree_erase(&tree, 5);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
     assert(tree.__root->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.left))->key == 7);
+    assert(((__avl_tree_node *)(tree.__root->node_base.left))->node_base.key == 7);
     assert(((__avl_tree_node *)(tree.__root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(tree.__root->node_base.right))->balance == 0);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -802,17 +704,19 @@ test_avl_tree_erase_root_with_two_children(void)
 
     avl_tree_erase(&tree, 10);
 
-    assert(tree.__root->key == 12);
+    assert(tree.__root->node_base.key == 12);
     assert(tree.__root->balance == -1);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.left))->key == 5);
+    assert(((__avl_tree_node *)(tree.__root->node_base.left))->node_base.key == 5);
     assert(((__avl_tree_node *)(tree.__root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(tree.__root->node_base.right))->balance == -1);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.right))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.right))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.right))->balance == 0);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -826,14 +730,16 @@ test_avl_tree_erase_nonexistent_key(void)
 
     avl_tree_erase(&tree, 20);
 
-    assert(tree.__root->key == 10);
+    assert(tree.__root->node_base.key == 10);
     assert(tree.__root->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.left))->key == 5);
+    assert(((__avl_tree_node *)(tree.__root->node_base.left))->node_base.key == 5);
     assert(((__avl_tree_node *)(tree.__root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(tree.__root->node_base.right))->key == 15);
+    assert(((__avl_tree_node *)(tree.__root->node_base.right))->node_base.key == 15);
     assert(((__avl_tree_node *)(tree.__root->node_base.right))->balance == 0);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -854,18 +760,20 @@ test_avl_tree_erase_left_right_rotation(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 35);
+    assert(root->node_base.key == 35);
     assert(root->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 20);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 20);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 10);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 30);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 10);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 30);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 50);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 50);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 40);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 80);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 40);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 80);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -886,18 +794,20 @@ test_avl_tree_erase_right_left_rotation(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 65);
+    assert(root->node_base.key == 65);
     assert(root->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 50);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 50);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 20);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 60);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 60);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 80);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 80);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 70);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 90);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 70);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 90);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -932,23 +842,25 @@ test_avl_tree_erase_left_right_rotation_in_subtree(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 100);
+    assert(root->node_base.key == 100);
     assert(root->balance == -1);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 35);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 35);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->key == 10);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->key == 30);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->node_base.key == 10);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.key == 30);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 50);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 50);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->key == 40);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->key == 80);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->node_base.key == 40);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->node_base.key == 80);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 150);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 150);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -983,23 +895,25 @@ test_avl_tree_erase_right_left_rotation_in_subtree(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 100);
+    assert(root->node_base.key == 100);
     assert(root->balance == 1);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 50);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 50);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 165);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 165);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 150);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 150);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->key == 120);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->key == 160);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->node_base.key == 120);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->node_base.key == 160);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 180);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 180);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->key == 170);
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->key == 190);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.key == 170);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->node_base.key == 190);
+
+    avl_tree_destroy(&tree);
 }
 
 static int
@@ -1018,15 +932,15 @@ __avl_tree_test_check_properties
     }
 
     assert(((__avl_tree_node *)(node->node_base.parent)) == parent);
-    assert(node->key > min_key);
-    assert(node->key < max_key);
+    assert(node->node_base.key > min_key);
+    assert(node->node_base.key < max_key);
 
     int left_height = __avl_tree_test_check_properties
     (
         ((__avl_tree_node *)(node->node_base.left)),
         node,
         min_key,
-        node->key,
+        node->node_base.key,
         count
     );
 
@@ -1034,7 +948,7 @@ __avl_tree_test_check_properties
     (
         ((__avl_tree_node *)(node->node_base.right)),
         node,
-        node->key,
+        node->node_base.key,
         max_key,
         count
     );
@@ -1092,6 +1006,8 @@ test_avl_tree_check_properties(void)
     );
 
     assert(count == AVL_TEST_NODE_COUNT);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -1141,6 +1057,8 @@ test_avl_tree_erase_check_properties(void)
 
         assert(count == (size_t)(AVL_TEST_NODE_COUNT - i - 1));
     }
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -1185,6 +1103,8 @@ test_avl_tree_insert_check_properties(void)
 
         assert(count == (size_t)i + 1);
     }
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -1217,69 +1137,71 @@ test_avl_tree_erase_left_right_rotation_at_root(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 80);
+    assert(root->node_base.key == 80);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
     assert(root->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 50);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 50);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 100);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 100);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
 
     /* Left subtree of 50. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->key == 10);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->node_base.key == 10);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->key == 35);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.key == 35);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)));
 
     /* Right subtree of 50. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 70);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 70);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->key == 65);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->node_base.key == 65);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->key == 75);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->node_base.key == 75);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)));
 
     /* Left subtree of 100. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 90);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 90);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->key == 85);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->node_base.key == 85);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->key == 95);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->node_base.key == 95);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)));
 
     /* Right subtree of 100. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 150);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 150);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->key == 130);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.key == 130);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->key == 180);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->node_base.key == 180);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.left)) == NULL);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.right)) == NULL);
+
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -1312,78 +1234,142 @@ test_avl_tree_erase_right_left_rotation_at_root(void)
 
     __avl_tree_node *root = tree.__root;
 
-    assert(root->key == 120);
+    assert(root->node_base.key == 120);
     assert(((__avl_tree_node *)(root->node_base.parent)) == NULL);
     assert(root->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.left))->key == 100);
+    assert(((__avl_tree_node *)(root->node_base.left))->node_base.key == 100);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(root->node_base.right))->key == 150);
+    assert(((__avl_tree_node *)(root->node_base.right))->node_base.key == 150);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.parent)) == root);
     assert(((__avl_tree_node *)(root->node_base.right))->balance == 0);
 
     /* Left subtree of 100. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->key == 50);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.key == 50);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->key == 20);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->node_base.key == 20);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->key == 70);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.key == 70);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left)));
 
     /* Right subtree of 100. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->key == 110);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.key == 110);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.left)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->key == 105);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->node_base.key == 105);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->key == 115);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->node_base.key == 115);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.right)));
 
     /* Left subtree of 150. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->key == 130);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.key == 130);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->key == 125);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->node_base.key == 125);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->key == 135);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->node_base.key == 135);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.left)));
 
     /* Right subtree of 150. */
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->key == 180);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.key == 180);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(root->node_base.right)));
     assert(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->balance == 0);
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->key == 165);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.key == 165);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.left))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)));
 
-    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->key == 190);
+    assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->node_base.key == 190);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right))->node_base.right))->node_base.parent)) == ((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.right))->node_base.right)));
 
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.left)) == NULL);
     assert(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(((__avl_tree_node *)(root->node_base.left))->node_base.left))->node_base.right))->node_base.right)) == NULL);
+
+    avl_tree_destroy(&tree);
+}
+
+static int
+linear_find(const int *keys, int count, int key)
+{
+    for (int i = 0; i < count; ++i) {
+        if (keys[i] == key) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void
+test_avl_tree_find_vs_unsorted_array(void)
+{
+    enum { COUNT = 20000 };
+    int keys[COUNT];
+    for (int i = 0; i < COUNT; ++i) {
+        keys[i] = i;
+    }
+
+    srand(42);
+    for (int i = COUNT - 1; i > 0; --i)
+    {
+        int j = rand() % (i + 1);
+        int tmp = keys[i];
+        keys[i] = keys[j];
+        keys[j] = tmp;
+    }
+
+    avl_tree tree = avl_tree_create();
+    for (int i = 0; i < COUNT; ++i) {
+        avl_tree_insert(&tree, keys[i], i);
+    }
+
+    int array_hits = 0;
+    clock_t start = clock();
+    for (int key = 0; key < COUNT; ++key)
+    {
+        int index = linear_find(keys, COUNT, key);
+        array_hits += index >= 0 && keys[index] == key;
+    }
+    clock_t end = clock();
+    assert(start != (clock_t)-1 && end > start);
+    assert(array_hits == COUNT);
+    double array_ms = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
+
+    int tree_hits = 0;
+    start = clock();
+    for (int key = 0; key < COUNT; ++key)
+    {
+        __avl_tree_node *node = avl_tree_find(&tree, key);
+        tree_hits += node != NULL && node->node_base.key == key;
+    }
+    end = clock();
+    assert(start != (clock_t)-1 && end > start);
+    assert(tree_hits == COUNT);
+    double tree_ms = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
+
+    assert(tree_ms * 10 <= array_ms);
+
+    for (int i = 0; i < COUNT; ++i) {
+        avl_tree_erase(&tree, keys[i]);
+    }
+
+    avl_tree_destroy(&tree);
 }
 
 int
 main(void)
 {
-    test_avl_tree_helper_find_empty();
-    test_avl_tree_helper_find_single_node();
-    test_avl_tree_helper_find_existing();
-    test_avl_tree_helper_find_missing();
-    test_avl_tree_helper_find_deep_missing();
     test_avl_tree_insert_left_left();
     test_avl_tree_insert_left_right();
     test_avl_tree_insert_right_right();
@@ -1414,6 +1400,8 @@ main(void)
     test_avl_tree_insert_check_properties();
     test_avl_tree_erase_left_right_rotation_at_root();
     test_avl_tree_erase_right_left_rotation_at_root();
+
+    test_avl_tree_find_vs_unsorted_array();
 
     puts("All tests are passed");
     return EXIT_SUCCESS;

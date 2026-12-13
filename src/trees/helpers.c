@@ -4,6 +4,26 @@
 #include <stdlib.h>
 
 __tree_node_base *
+__tree_find_or_parent
+(
+    __tree_node_base *root,
+    int key
+)
+{
+    __tree_node_base *node = root;
+    __tree_node_base *parent = NULL;
+    while (node)
+    {
+        if (node->key == key) {
+            return node;
+        }
+        parent = node;
+        node = key < node->key ? node->left : node->right;
+    }
+    return parent;
+}
+
+__tree_node_base *
 __tree_left_rotate
 (
     __tree_node_base *rotatable_node
@@ -121,4 +141,19 @@ __tree_find_min_in_right_subtree
         right_son = right_son->left;
     }
     return right_son;
+}
+
+void
+__tree_destroy_helper
+(
+    __tree_node_base *node
+)
+{
+    if (node->left) {
+        __tree_destroy_helper(node->left);
+    }
+    if (node->right) {
+        __tree_destroy_helper(node->right);
+    }
+    free(node);
 }

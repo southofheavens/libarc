@@ -11,8 +11,6 @@ struct __avl_tree_node
 {
     __tree_node_base node_base;
 
-    int key;
-    int value;
     int8_t balance : 2;
 };
 
@@ -25,11 +23,10 @@ typedef struct avl_tree
 avl_tree 
 avl_tree_create(void);
 
-__avl_tree_node *
-__avl_tree_find
+void
+avl_tree_destroy
 (
-    avl_tree *tree,
-    int key
+    avl_tree *tree
 );
 
 __avl_tree_node *
