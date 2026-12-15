@@ -1,5 +1,6 @@
 #include <trees/rb_tree.h>
 
+#include <iso646.h>
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
@@ -22,13 +23,13 @@ assert_subtree
     }
 
     assert(node->parent == parent);
-    assert(lower == NULL || lower->key < node->key);
-    assert(upper == NULL || node->key < upper->key);
+    assert(lower == NULL or lower->key < node->key);
+    assert(upper == NULL or node->key < upper->key);
 
     const __rb_tree_node *current = (const __rb_tree_node *)node;
-    assert(current->color == RB_TREE_NODE_COLOR_RED ||
+    assert(current->color == RB_TREE_NODE_COLOR_RED or
            current->color == RB_TREE_NODE_COLOR_BLACK);
-    if (current->color == RB_TREE_NODE_COLOR_RED && parent != NULL) {
+    if (current->color == RB_TREE_NODE_COLOR_RED and parent not_eq NULL) {
         assert(((const __rb_tree_node *)parent)->color == RB_TREE_NODE_COLOR_BLACK);
     }
 
@@ -43,7 +44,7 @@ static void
 assert_rb_tree_properties(const rb_tree *tree, size_t expected_size)
 {
     assert((tree->__root == NULL) == (expected_size == 0));
-    if (tree->__root != NULL) {
+    if (tree->__root not_eq NULL) {
         assert(tree->__root->color == RB_TREE_NODE_COLOR_BLACK);
     }
 
@@ -66,7 +67,7 @@ test_insert_sequence(const int *keys, size_t count)
         assert_rb_tree_properties(&tree, i + 1);
 
         __tree_node_base *node = __tree_find_or_parent(&tree.__root->node_base, keys[i]);
-        assert(node != NULL && node->key == keys[i]);
+        assert(node not_eq NULL and node->key == keys[i]);
         assert(node->value == value);
         assert((__rb_tree_node *)node == inserted);
     }
@@ -90,7 +91,7 @@ check_insert_permutation(const int *keys)
         for (size_t j = 0; j <= i; ++j)
         {
             __tree_node_base *node = __tree_find_or_parent(&tree.__root->node_base, keys[j]);
-            assert(node != NULL && node->key == keys[j]);
+            assert(node not_eq NULL and node->key == keys[j]);
             assert(node->value == 100 + (int)j);
             assert((__rb_tree_node *)node == addresses[j]);
         }
@@ -170,7 +171,7 @@ test_rb_tree_insert_duplicate(void)
     {
         __rb_tree_node *existing = rb_tree_insert(&tree, keys[i], 99);
         assert_rb_tree_properties(&tree, COUNT_OF(keys));
-        assert(existing != NULL && existing->node_base.key == keys[i]);
+        assert(existing not_eq NULL and existing->node_base.key == keys[i]);
         assert(existing->node_base.value == 42);
         assert(&existing->node_base == __tree_find_or_parent(&tree.__root->node_base, keys[i]));
     }

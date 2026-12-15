@@ -1,5 +1,6 @@
 #include <trees/helpers.h>
 
+#include <iso646.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -29,7 +30,7 @@ __tree_left_rotate
     __tree_node_base *rotatable_node
 )
 {
-    if (rotatable_node == NULL || rotatable_node->right == NULL) 
+    if (rotatable_node == NULL or rotatable_node->right == NULL) 
     {
         fprintf(stderr, "__tree_left_rotate");
         exit(EXIT_FAILURE);
@@ -67,7 +68,7 @@ __tree_right_rotate
     __tree_node_base *rotatable_node
 )
 {
-    if (rotatable_node == NULL || rotatable_node->left == NULL) 
+    if (rotatable_node == NULL or rotatable_node->left == NULL) 
     { 
         fprintf(stderr, "__tree_right_rotate");
         exit(EXIT_FAILURE);

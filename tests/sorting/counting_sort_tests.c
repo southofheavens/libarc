@@ -1,5 +1,6 @@
 #include <sorting/counting_sort.h>
 
+#include <iso646.h>
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -375,8 +376,8 @@ test_huge_array(void)
     int *actual = malloc(ARRAY_SIZE * sizeof(int));
     int *expected = malloc(ARRAY_SIZE * sizeof(int));
 
-    assert(actual != NULL);
-    assert(expected != NULL);
+    assert(actual not_eq NULL);
+    assert(expected not_eq NULL);
 
     uint32_t seed = 123456789;
 

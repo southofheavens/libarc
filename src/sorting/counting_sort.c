@@ -1,5 +1,6 @@
 #include <sorting/counting_sort.h>
 
+#include <iso646.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
@@ -76,7 +77,7 @@ counting_sort
     size_t (*key)(const void *)
 )
 {
-    if (base == NULL || key == NULL) {
+    if (base == NULL or key == NULL) {
         return;
     }
 

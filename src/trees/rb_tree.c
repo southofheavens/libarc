@@ -1,6 +1,8 @@
 #include <trees/rb_tree.h>
 
+#include <iso646.h>
 #include <stdio.h>
+#include <stdbool.h>
 
 static __rb_tree_node *
 rb_tree_node_create
@@ -47,7 +49,7 @@ rb_tree_destroy
         exit(EXIT_FAILURE);
     }
 
-    if (tree->__root != NULL) {
+    if (tree->__root not_eq NULL) {
         __tree_destroy_helper((__tree_node_base *)(tree->__root));
     }
 }
@@ -140,15 +142,15 @@ rb_tree_rebalance_after_insert
     __rb_tree_node *inserted_node
 )
 {
-    if (tree == NULL || inserted_node == NULL)
+    if (tree == NULL or inserted_node == NULL)
     {
         fprintf(stderr, "rb_tree_rebalance_after_insert");
         exit(EXIT_FAILURE);
     }
 
     __rb_tree_node *parent = (__rb_tree_node *)(inserted_node->node_base.parent);
-    if (inserted_node->color == RB_TREE_NODE_COLOR_RED && 
-        parent && parent->color == RB_TREE_NODE_COLOR_RED)
+    if (inserted_node->color == RB_TREE_NODE_COLOR_RED and 
+        parent and parent->color == RB_TREE_NODE_COLOR_RED)
     {
         __rb_tree_node *grandpa = (__rb_tree_node *)(inserted_node->node_base.parent->parent);
         __rb_tree_node *uncle;
@@ -159,7 +161,7 @@ rb_tree_rebalance_after_insert
             uncle = (__rb_tree_node *)(grandpa->node_base.left);
         }
 
-        if (uncle && uncle->color == RB_TREE_NODE_COLOR_RED)
+        if (uncle and uncle->color == RB_TREE_NODE_COLOR_RED)
         {
             parent->color = RB_TREE_NODE_COLOR_BLACK;
             uncle->color = RB_TREE_NODE_COLOR_BLACK;
@@ -199,7 +201,7 @@ rb_tree_insert
     }
 
     __tree_node_base *find_result = __tree_find_or_parent((__tree_node_base *)(tree->__root), key);
-    if (find_result == NULL || find_result->key != key) 
+    if (find_result == NULL or find_result->key not_eq key) 
     {
         __rb_tree_node *inserted_node = rb_tree_insert_raw(tree, key, value, find_result);
         rb_tree_rebalance_after_insert(tree, inserted_node);
@@ -208,4 +210,460 @@ rb_tree_insert
         return inserted_node;
     }
     return (__rb_tree_node *)find_result;
+}
+
+// удаление красной вершины без детей
+
+// удаление черной вершины без детей
+
+// удаление черной вершины с красным ребенком
+
+// удаление вершины с двумя детьми
+
+typedef enum rb_tree_type_of_rebalancing : uint8_t
+{
+    RB_TREE_TYPE_OF_REBALANCING_NOT_NEEDED,
+    RB_TREE_TYPE_OF_REBALANCING_RED_BROTHER_WITH_BLACK_CHILDREN, 
+    RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_BLACK_CHILDREN,
+    RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_INNER_SON,  /* внутренний сын брата */
+    RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_OUTER_SON,  /* внешний сын брата */
+    RB_TREE_TYPE_OF_REBALANCING_ERASE_BLACK_NODE_WITH_RED_SON      /* удаление черной вершины с одним красным сыном */
+} rb_tree_type_of_rebalancing;
+
+typedef enum rb_tree_ascending_child_side : uint8_t
+{
+    RB_TREE_ASCENDING_CHILD_SIDE_LEFT,
+    RB_TREE_ASCENDING_CHILD_SIDE_RIGHT
+} rb_tree_ascending_child_side;
+
+typedef struct rb_tree_erase_result
+{
+    __rb_tree_node *parent_of_erase_node;
+    rb_tree_type_of_rebalancing type_of_rebalancing : 3;   
+    rb_tree_ascending_child_side ascending_child_side : 1;
+} rb_tree_erase_result;
+
+static rb_tree_erase_result
+rb_tree_erase_case_red_node_with_zero_children
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or erase_node->left or erase_node->right or
+        ((__rb_tree_node *)erase_node)->color not_eq RB_TREE_NODE_COLOR_RED)
+    {
+        fprintf(stderr, "rb_tree_erase_case_red_node_with_zero_children");
+        exit(EXIT_FAILURE);
+    }
+
+    if (erase_node->parent->left == erase_node) {
+        erase_node->parent->left = NULL;
+    }
+    else {
+        erase_node->parent->right = NULL;
+    }
+
+    free(erase_node);
+
+    return (rb_tree_erase_result)
+    {
+        .type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_NOT_NEEDED
+    };
+}
+
+static void
+rb_tree_determine_rebalancing_on_the_left
+(
+    const __tree_node_base *node,
+    rb_tree_erase_result *erase_result
+)
+{
+    if (node == NULL or erase_result == NULL or node->parent == NULL or
+        node->parent->right == NULL)
+    {
+        fprintf(stderr, "rb_tree_determine_rebalancing_on_the_left");
+        exit(EXIT_FAILURE);
+    }
+
+    erase_result->ascending_child_side = RB_TREE_ASCENDING_CHILD_SIDE_LEFT;
+
+    __rb_tree_node *brother = (__rb_tree_node *)(node->parent->right);
+    if (brother->color == RB_TREE_NODE_COLOR_RED) {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_RED_BROTHER_WITH_BLACK_CHILDREN;
+    }
+    else if (brother->node_base.left and
+        ((__rb_tree_node *)(brother->node_base.left))->color == RB_TREE_NODE_COLOR_RED)
+    {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_INNER_SON;
+    }
+    else if (brother->node_base.right and
+        ((__rb_tree_node *)(brother->node_base.right))->color == RB_TREE_NODE_COLOR_RED)
+    {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_OUTER_SON;
+    }
+    else {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_BLACK_CHILDREN;
+    }
+}
+
+static void
+rb_tree_determine_rebalancing_on_the_right
+(
+    const __tree_node_base *node,
+    rb_tree_erase_result *erase_result
+)
+{
+    if (node == NULL or erase_result == NULL or node->parent == NULL or
+        node->parent->left == NULL)
+    {
+        fprintf(stderr, "rb_tree_determine_rebalancing_on_the_right");
+        exit(EXIT_FAILURE);
+    }
+
+    erase_result->ascending_child_side = RB_TREE_ASCENDING_CHILD_SIDE_RIGHT;
+
+    __rb_tree_node *brother = (__rb_tree_node *)(node->parent->left);
+    if (brother->color == RB_TREE_NODE_COLOR_RED) {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_RED_BROTHER_WITH_BLACK_CHILDREN;
+    }
+    else if (brother->node_base.right and
+        ((__rb_tree_node *)(brother->node_base.right))->color == RB_TREE_NODE_COLOR_RED)
+    {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_INNER_SON;
+    }
+    else if (brother->node_base.left and
+        ((__rb_tree_node *)(brother->node_base.left))->color == RB_TREE_NODE_COLOR_RED)
+    {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_OUTER_SON;
+    }
+    else {
+        erase_result->type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_BLACK_CHILDREN;
+    }
+}
+
+static rb_tree_erase_result
+rb_tree_erase_case_black_node_with_zero_children
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or erase_node->left or erase_node->right or
+        ((__rb_tree_node *)erase_node)->color not_eq RB_TREE_NODE_COLOR_BLACK)
+    {
+        fprintf(stderr, "rb_tree_erase_case_black_node_with_zero_children");
+        exit(EXIT_FAILURE);
+    }
+
+    if (erase_node == (__tree_node_base *)(tree->__root)) 
+    {
+        free(tree->__root);
+        tree->__root = NULL;
+        return (rb_tree_erase_result)
+        {
+            .parent_of_erase_node = NULL,
+            .type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_NOT_NEEDED
+        };
+    }
+    else
+    {
+        rb_tree_erase_result erase_result = 
+        {
+            .parent_of_erase_node = erase_node->parent
+        };
+
+        if (erase_node->parent->left == erase_node) 
+        {
+            rb_tree_determine_rebalancing_on_the_left(erase_node, &erase_result);
+            erase_node->parent->left = NULL;
+        }
+        else 
+        {
+            rb_tree_determine_rebalancing_on_the_right(erase_node, &erase_result);
+            erase_node->parent->right = NULL;
+        }
+
+        free(erase_node);
+        return erase_result;
+    }
+}
+
+static rb_tree_erase_result
+rb_tree_erase_case_black_node_with_red_son
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or 
+        ((__rb_tree_node *)erase_node)->color not_eq RB_TREE_NODE_COLOR_BLACK or
+        not (erase_node->left and not (erase_node->right) 
+            and ((__rb_tree_node *)erase_node->left)->color == RB_TREE_NODE_COLOR_RED or
+        erase_node->right and not (erase_node->left) 
+            and ((__rb_tree_node *)erase_node->right)->color == RB_TREE_NODE_COLOR_RED))
+    {
+        fprintf(stderr, "rb_tree_erase_case_black_node_with_red_son");
+        exit(EXIT_FAILURE);
+    }
+
+    __tree_node_base *son = erase_node->left ? erase_node->left : erase_node->right;
+    if (erase_node == (__tree_node_base *)(tree->__root)) 
+    {
+        son->parent = NULL;
+        free(erase_node);
+        tree->__root = (__rb_tree_node *)son;
+        return (rb_tree_erase_result)
+        {
+            .parent_of_erase_node = NULL,
+            .type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_ERASE_BLACK_NODE_WITH_RED_SON
+        };
+    }
+    else
+    {
+        rb_tree_erase_result erase_result = 
+        {
+            .parent_of_erase_node = erase_node->parent
+        };
+
+        son->parent = erase_node->parent;
+        if (erase_node->parent->left == erase_node) 
+        {
+            erase_node->parent->left = son;
+            erase_result.ascending_child_side = RB_TREE_ASCENDING_CHILD_SIDE_LEFT;
+        }
+        else 
+        {
+            erase_node->parent->right = son;
+            erase_result.ascending_child_side = RB_TREE_ASCENDING_CHILD_SIDE_RIGHT;
+        }
+
+        free(erase_node);
+        erase_result.type_of_rebalancing = RB_TREE_TYPE_OF_REBALANCING_ERASE_BLACK_NODE_WITH_RED_SON;
+        return erase_result;
+    }
+}
+
+static rb_tree_erase_result
+rb_tree_erase_case_one_children
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or 
+        (erase_node->left and erase_node->right) or
+        not (erase_node->left and erase_node->right))
+    {
+        fprintf(stderr, "rb_tree_erase_case_one_children");
+        exit(EXIT_FAILURE);
+    }
+
+    return rb_tree_erase_case_black_node_with_red_son(tree, erase_node);
+}
+
+static rb_tree_erase_result
+rb_tree_erase_case_zero_children
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or erase_node->left or erase_node->right)
+    {
+        fprintf(stderr, "rb_tree_erase_case_zero_children");
+        exit(EXIT_FAILURE);
+    }
+
+    if (((__rb_tree_node *)erase_node)->color == RB_TREE_NODE_COLOR_RED) {
+        return rb_tree_erase_case_red_node_with_zero_children(tree, erase_node);
+    }
+    else {
+        return rb_tree_erase_case_black_node_with_zero_children(tree, erase_node);
+    }
+}
+
+static rb_tree_erase_result
+rb_tree_erase_case_two_children
+(
+    rb_tree *tree,
+    __tree_node_base *erase_node
+)
+{
+    if (tree == NULL or erase_node == NULL or not (erase_node->left) or not (erase_node->right))
+    {
+        fprintf(stderr, "rb_tree_erase_case_two_children");
+        exit(EXIT_FAILURE);
+    }
+
+    __tree_node_base *min_in_right_subtree = __tree_find_min_in_right_subtree(erase_node);
+    erase_node->key = min_in_right_subtree->key;
+    erase_node->value = min_in_right_subtree->value;
+
+    if (min_in_right_subtree->right) {
+        return rb_tree_erase_case_one_children(tree, min_in_right_subtree);
+    }
+    else {
+        return rb_tree_erase_case_zero_children(tree, min_in_right_subtree);
+    }
+}
+
+static void
+rb_tree_rebalance_after_erase
+(
+    rb_tree *tree,
+    rb_tree_erase_result erase_result
+);
+
+static void
+rb_tree_rebalance_after_erase_black_brother_with_black_children
+(
+    rb_tree *tree,
+    rb_tree_erase_result erase_result
+)
+{
+    if (tree == NULL)
+    {
+        fprintf(stderr, "rb_tree_rebalance_after_erase_black_brother_with_black_children");
+        exit(EXIT_FAILURE);
+    }
+
+    __rb_tree_node *brother;
+    if (erase_result.ascending_child_side == RB_TREE_ASCENDING_CHILD_SIDE_LEFT) {
+        brother = (__rb_tree_node *)(erase_result.parent_of_erase_node->node_base.right);
+    }
+    else {
+        brother = (__rb_tree_node *)(erase_result.parent_of_erase_node->node_base.left);
+    }
+
+    brother->color = RB_TREE_NODE_COLOR_RED;
+
+    if (erase_result.parent_of_erase_node->color == RB_TREE_NODE_COLOR_RED) {
+        erase_result.parent_of_erase_node->color = RB_TREE_NODE_COLOR_BLACK;
+    }
+    else
+    {
+        __tree_node_base *parent_of_parent_of_erase_node = erase_result.parent_of_erase_node->node_base.parent;
+        if (parent_of_parent_of_erase_node)
+        {
+            if (parent_of_parent_of_erase_node->left == erase_result.parent_of_erase_node) {
+                rb_tree_determine_rebalancing_on_the_left(erase_result.parent_of_erase_node, &erase_result);
+            }
+            else {
+                rb_tree_determine_rebalancing_on_the_right(erase_result.parent_of_erase_node, &erase_result);
+            }
+            erase_result.parent_of_erase_node = parent_of_parent_of_erase_node;  
+            
+            rb_tree_rebalance_after_erase(tree, erase_result);
+        }
+    }
+}
+
+static void
+rb_tree_rebalance_after_erase_red_brother_with_black_children
+(
+    rb_tree *tree,
+    rb_tree_erase_result erase_result
+)
+{
+    if (tree == NULL)
+    {
+        fprintf(stderr, "rb_tree_rebalance_after_erase_black_brother_with_black_children");
+        exit(EXIT_FAILURE);
+    }
+
+    __rb_tree_node *brother;
+    if (erase_result.ascending_child_side == RB_TREE_ASCENDING_CHILD_SIDE_LEFT) 
+    {
+        brother = (__rb_tree_node *)(erase_result.parent_of_erase_node->node_base.right);
+        if (erase_result.parent_of_erase_node == tree->__root) {
+            tree->__root = brother;
+        }
+
+        erase_result.parent_of_erase_node->color = RB_TREE_NODE_COLOR_RED;
+        brother->color = RB_TREE_NODE_COLOR_BLACK;
+        __tree_left_rotate((__tree_node_base *)(erase_result.parent_of_erase_node));
+    }   
+    else 
+    {
+        brother = (__rb_tree_node *)(erase_result.parent_of_erase_node->node_base.left);
+        if (erase_result.parent_of_erase_node == tree->__root) {
+            tree->__root = brother;
+        }
+
+        erase_result.parent_of_erase_node->color = RB_TREE_NODE_COLOR_RED;
+        brother->color = RB_TREE_NODE_COLOR_BLACK;
+        __tree_right_rotate((__tree_node_base *)(erase_result.parent_of_erase_node));
+    }
+
+    rb_tree_rebalance_after_erase_black_brother_with_black_children(tree, erase_result);
+}
+
+static void
+rb_tree_rebalance_after_erase
+(
+    rb_tree *tree,
+    rb_tree_erase_result erase_result
+)
+{
+    if (tree == NULL)
+    {
+        fprintf(stderr, "rb_tree_rebalance_after_erase");
+        exit(EXIT_FAILURE);
+    }
+
+    switch (erase_result.type_of_rebalancing)
+    {
+        case RB_TREE_TYPE_OF_REBALANCING_NOT_NEEDED:
+            return;
+        case RB_TREE_TYPE_OF_REBALANCING_RED_BROTHER_WITH_BLACK_CHILDREN:
+            rb_tree_rebalance_after_erase_red_brother_with_black_children(tree, erase_result);
+            break;
+        case RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_BLACK_CHILDREN:
+            rb_tree_rebalance_after_erase_black_brother_with_black_children(tree, erase_result);
+            break;
+        case RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_INNER_SON:
+            //
+            break;
+        case RB_TREE_TYPE_OF_REBALANCING_BLACK_BROTHER_WITH_RED_OUTER_SON:
+            //
+            break;
+        case RB_TREE_TYPE_OF_REBALANCING_ERASE_BLACK_NODE_WITH_RED_SON:
+            //
+            break;
+    }
+
+    // красим корень в черный если он есть
+}
+
+void
+rb_tree_erase
+(
+    rb_tree *tree,
+    int key
+)
+{
+    if (tree == NULL)
+    {
+        fprintf(stderr, "rb_tree_erase");
+        exit(EXIT_FAILURE);
+    }
+
+    __tree_node_base *erase_node = __tree_find_or_parent((__tree_node_base *)(tree->__root), key);
+    if (not (erase_node == NULL or erase_node->key not_eq key))
+    {
+        rb_tree_erase_result erase_result;
+        if (erase_node->left and erase_node->right) {
+            erase_result = rb_tree_erase_case_two_children(tree, erase_node);
+        }
+        else if (erase_node->left or erase_node->right) {
+            erase_result = rb_tree_erase_case_one_children(tree, erase_node);
+        }
+        else {
+            erase_result = rb_tree_erase_case_zero_children(tree, erase_node);
+        }
+
+        rb_tree_rebalance_after_erase(tree, erase_result);
+        // уменьшаем размер дерева
+    }
 }

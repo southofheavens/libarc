@@ -1,5 +1,6 @@
 #include <trees/avl_tree.h>
 
+#include <iso646.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -34,7 +35,7 @@ avl_tree_destroy
         exit(EXIT_FAILURE);
     }
 
-    if (tree->__root != NULL) {
+    if (tree->__root not_eq NULL) {
         __tree_destroy_helper((__tree_node_base *)(tree->__root));
     }
 }
@@ -53,7 +54,7 @@ avl_tree_find
     }
 
     __avl_tree_node *node = (__avl_tree_node *)__tree_find_or_parent((__tree_node_base *)tree->__root, key);
-    return node && node->node_base.key == key ? node : NULL;
+    return node and node->node_base.key == key ? node : NULL;
 }
 
 static avl_tree_ascending_path
@@ -105,7 +106,7 @@ avl_tree_rebalance_after_insert_up_on_the_left_right_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_left_right_rotate");
         exit(EXIT_FAILURE);
@@ -133,7 +134,7 @@ avl_tree_rebalance_after_insert_up_on_the_left_left_right_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_left_left_right_rotate");
         exit(EXIT_FAILURE);
@@ -188,7 +189,7 @@ avl_tree_rebalance_after_insert_up_on_the_left_without_rotation
     avl_tree_ascending_path ascending_result;
 
     (node->balance)++;
-    if (node->balance == 0 || node->node_base.parent == NULL) {
+    if (node->balance == 0 or node->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else
@@ -212,7 +213,7 @@ avl_tree_rebalance_after_insert_up_on_the_left
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_left");
         exit(EXIT_FAILURE);
@@ -242,7 +243,7 @@ avl_tree_rebalance_after_insert_up_on_the_right_left_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_right_left_rotate");
         exit(EXIT_FAILURE);
@@ -270,7 +271,7 @@ avl_tree_rebalance_after_insert_up_on_the_right_right_left_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_right_right_left_rotate");
         exit(EXIT_FAILURE);
@@ -325,7 +326,7 @@ avl_tree_rebalance_after_insert_up_on_the_right_without_rotation
     avl_tree_ascending_path ascending_result;
 
     (node->balance)--;
-    if (node->balance == 0 || node->node_base.parent == NULL) {
+    if (node->balance == 0 or node->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else
@@ -349,7 +350,7 @@ avl_tree_rebalance_after_insert_up_on_the_right
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_insert_up_on_the_right");
         exit(EXIT_FAILURE);
@@ -414,7 +415,7 @@ avl_tree_insert_case_non_empty_tree
     __avl_tree_node *insert_node_parent /* родитель нового вставляемого узла */
 )
 {
-    if (tree == NULL || insert_node_parent == NULL) 
+    if (tree == NULL or insert_node_parent == NULL) 
     {
         fprintf(stderr, "avl_tree_insert_case_non_empty_tree");
         exit(EXIT_FAILURE);
@@ -455,7 +456,12 @@ avl_tree_insert_case_non_empty_tree
     }
 }
 
+// TODO добавить в предусловия некоторых функций доскональные проверки. если функция удаляет узел с двумя сыновьями
+// то надо проверить что у узла действительно два сына и тд
+
 // TODO убрать функцию вставки в пустое дерево и свести все к одной функции
+
+// TODO пересмотреть удаление узла с одним элементом, возможно там без рекурсии можно обойтись
 __avl_tree_node *
 avl_tree_insert
 (
@@ -510,7 +516,7 @@ avl_tree_rebalance_after_erase_up_on_the_left_left_rotate
     int8_t node_right_balance 
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_left_left_rotate");
         exit(EXIT_FAILURE);
@@ -527,7 +533,7 @@ avl_tree_rebalance_after_erase_up_on_the_left_left_rotate
     new_subtree_root->balance = node_right_balance == -1 ? 0 : 1;
     ((__avl_tree_node *)(new_subtree_root->node_base.left))->balance = node_right_balance == -1 ? 0 : -1;
 
-    if (node_right_balance == 0 || new_subtree_root->node_base.parent == NULL) {
+    if (node_right_balance == 0 or new_subtree_root->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else
@@ -551,7 +557,7 @@ avl_tree_rebalance_after_erase_up_on_the_left_right_left_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_left_right_left_rotate");
         exit(EXIT_FAILURE);
@@ -618,7 +624,7 @@ avl_tree_rebalance_after_erase_up_on_the_left_without_rotation
     avl_tree_ascending_path ascending_result;
 
     (node->balance)--;
-    if (node->balance == -1 || node->node_base.parent == NULL) {
+    if (node->balance == -1 or node->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else 
@@ -642,7 +648,7 @@ avl_tree_rebalance_after_erase_up_on_the_left
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_left");
         exit(EXIT_FAILURE);
@@ -673,7 +679,7 @@ avl_tree_rebalance_after_erase_up_on_the_right_right_rotate
     int8_t node_left_balance 
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_right_right_rotate");
         exit(EXIT_FAILURE);
@@ -690,7 +696,7 @@ avl_tree_rebalance_after_erase_up_on_the_right_right_rotate
     new_subtree_root->balance = node_left_balance == 1 ? 0 : -1;
     ((__avl_tree_node *)(new_subtree_root->node_base.right))->balance = node_left_balance == 1 ? 0 : 1;
 
-    if (node_left_balance == 0 || new_subtree_root->node_base.parent == NULL) {
+    if (node_left_balance == 0 or new_subtree_root->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else
@@ -714,7 +720,7 @@ avl_tree_rebalance_after_erase_up_on_the_right_left_right_rotate
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_right_left_right_rotate");
         exit(EXIT_FAILURE);
@@ -781,7 +787,7 @@ avl_tree_rebalance_after_erase_up_on_the_right_without_rotation
     avl_tree_ascending_path ascending_result;
 
     (node->balance)++;
-    if (node->balance == 1 || node->node_base.parent == NULL) {
+    if (node->balance == 1 or node->node_base.parent == NULL) {
         ascending_result.parent = NULL;
     }
     else 
@@ -805,7 +811,7 @@ avl_tree_rebalance_after_erase_up_on_the_right
     __avl_tree_node *node
 )
 {
-    if (tree == NULL || node == NULL)
+    if (tree == NULL or node == NULL)
     {
         fprintf(stderr, "avl_tree_rebalance_after_erase_up_on_the_right");
         exit(EXIT_FAILURE);
@@ -878,7 +884,7 @@ avl_tree_erase_case_two_children
     __avl_tree_node *erase_node
 )
 {
-    if (tree == NULL || erase_node == NULL)
+    if (tree == NULL or erase_node == NULL)
     {
         fprintf(stderr, "avl_tree_erase_case_two_children");
         exit(EXIT_FAILURE);
@@ -888,7 +894,7 @@ avl_tree_erase_case_two_children
     erase_node->node_base.key = replacement_node->node_base.key;
     erase_node->node_base.value = replacement_node->node_base.value;
 
-    if (replacement_node->node_base.left || replacement_node->node_base.right) {
+    if (replacement_node->node_base.left or replacement_node->node_base.right) {
         return avl_tree_erase_case_one_children(tree, replacement_node);
     }
     else {
@@ -903,7 +909,7 @@ avl_tree_erase_case_one_left_children
     __avl_tree_node *erase_node
 )
 {
-    if (tree == NULL || erase_node == NULL)
+    if (tree == NULL or erase_node == NULL)
     {
         fprintf(stderr, "avl_tree_erase_case_one_left_children");
         exit(EXIT_FAILURE);
@@ -948,7 +954,7 @@ avl_tree_erase_case_one_left_children
         erase_node->node_base.key = replacement_node->node_base.key;
         erase_node->node_base.value = replacement_node->node_base.value;
 
-        if (replacement_node->node_base.left || replacement_node->node_base.right) {
+        if (replacement_node->node_base.left or replacement_node->node_base.right) {
             return avl_tree_erase_case_one_children(tree, replacement_node);
         }
         else {
@@ -964,7 +970,7 @@ avl_tree_erase_case_one_right_children
     __avl_tree_node *erase_node
 )
 {
-    if (tree == NULL || erase_node == NULL)
+    if (tree == NULL or erase_node == NULL)
     {
         fprintf(stderr, "avl_tree_erase_case_one_right_children");
         exit(EXIT_FAILURE);
@@ -1009,7 +1015,7 @@ avl_tree_erase_case_one_right_children
         erase_node->node_base.key = replacement_node->node_base.key;
         erase_node->node_base.value = replacement_node->node_base.value;
 
-        if (replacement_node->node_base.left || replacement_node->node_base.right) {
+        if (replacement_node->node_base.left or replacement_node->node_base.right) {
             return avl_tree_erase_case_one_children(tree, replacement_node);
         }
         else {
@@ -1025,7 +1031,7 @@ avl_tree_erase_case_one_children
     __avl_tree_node *erase_node
 )
 {
-    if (tree == NULL || erase_node == NULL)
+    if (tree == NULL or erase_node == NULL)
     {
         fprintf(stderr, "avl_tree_erase_case_one_children");
         exit(EXIT_FAILURE);
@@ -1046,7 +1052,7 @@ avl_tree_erase_case_zero_children
     __avl_tree_node *erase_node
 )
 {
-    if (tree == NULL || erase_node == NULL)
+    if (tree == NULL or erase_node == NULL)
     {
         fprintf(stderr, "avl_tree_erase_case_zero_children");
         exit(EXIT_FAILURE);
@@ -1111,10 +1117,10 @@ avl_tree_erase
     }
 
     avl_tree_ascending_path erase_result;
-    if (node->node_base.left && node->node_base.right) {
+    if (node->node_base.left and node->node_base.right) {
         erase_result = avl_tree_erase_case_two_children(tree, node);
     }
-    else if (node->node_base.left || node->node_base.right) {
+    else if (node->node_base.left or node->node_base.right) {
         erase_result = avl_tree_erase_case_one_children(tree, node);
     }
     else {

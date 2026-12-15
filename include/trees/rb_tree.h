@@ -42,4 +42,11 @@ rb_tree_insert
     int value
 );
 
+void
+rb_tree_erase
+(
+    rb_tree *tree,
+    int key
+);
+
 #endif // __INCLUDE_TREES_RB_TREE_H__
