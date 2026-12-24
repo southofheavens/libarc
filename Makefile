@@ -45,11 +45,11 @@ $(BUILD_DIR)/helpers.o: $(TREES_COMMON_SRC) include/trees/helpers.h | $(BUILD_DI
 $(BUILD_DIR)/helpers_tests: $(TREES_COMMON_TESTS) $(BUILD_DIR)/helpers.o | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
-$(BUILD_DIR)/avl_tree_tests: $(AVL_TREE_SRC) $(BUILD_DIR)/helpers.o $(AVL_TREE_TESTS) | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $^ -o $@
+$(BUILD_DIR)/avl_tree_tests: $(AVL_TREE_SRC) $(BUILD_DIR)/helpers.o $(AVL_TREE_TESTS) tests/trees/tree_sequences.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(filter %.c %.o,$^) -o $@
 
-$(BUILD_DIR)/rb_tree_tests: $(RB_TREE_SRC) $(BUILD_DIR)/helpers.o $(RB_TREE_TESTS) | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $^ -o $@
+$(BUILD_DIR)/rb_tree_tests: $(RB_TREE_SRC) $(BUILD_DIR)/helpers.o $(RB_TREE_TESTS) tests/trees/tree_sequences.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(filter %.c %.o,$^) -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)

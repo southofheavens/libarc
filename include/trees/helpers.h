@@ -1,5 +1,5 @@
-#ifndef __INCLUDE_TREES_HELPERS__
-#define __INCLUDE_TREES_HELPERS__
+#ifndef __INCLUDE_TREES_HELPERS_H__
+#define __INCLUDE_TREES_HELPERS_H__
 
 typedef struct __tree_node_base __tree_node_base;
 struct __tree_node_base
@@ -50,4 +50,4 @@ __tree_destroy_helper
     __tree_node_base *node
 );
 
-#endif // __INCLUDE_TREES_HELPERS__
+#endif // __INCLUDE_TREES_HELPERS_H__

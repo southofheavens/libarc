@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <time.h>
 
+#include "tree_sequences.h"
+
 static void
 test_avl_tree_insert_left_left(void)
 {
@@ -922,8 +924,8 @@ __avl_tree_test_check_properties
 (
     __avl_tree_node *node,
     __avl_tree_node *parent,
-    int min_key,
-    int max_key,
+    int64_t min_key,
+    int64_t max_key,
     size_t *count
 )
 {
@@ -963,6 +965,130 @@ __avl_tree_test_check_properties
     ++(*count);
 
     return (left_height > right_height ? left_height : right_height) + 1;
+}
+
+static void
+assert_avl_tree_properties(const avl_tree *tree, size_t expected_size)
+{
+    size_t count = 0;
+    __avl_tree_test_check_properties(tree->__root, NULL, INT64_MIN, INT64_MAX, &count);
+    assert(count == expected_size);
+    assert(tree->__size == count);
+}
+
+static void
+check_avl_sequence(const tree_step *steps)
+{
+    avl_tree tree = avl_tree_create();
+    for (int i = 0; i < SEQUENCE_LENGTH; ++i) {
+        const tree_step *step = &steps[i];
+        if (step->insert) {
+            __avl_tree_node *node = avl_tree_insert(&tree, step->key, step->value);
+            assert(node and node == avl_tree_find(&tree, step->key));
+        }
+        else {
+            avl_tree_erase(&tree, step->key);
+        }
+
+        assert_avl_tree_properties(&tree, step->size);
+        for (int j = 0; j < SEQUENCE_KEY_COUNT; ++j) {
+            const __avl_tree_node *node = avl_tree_find(&tree, sequence_keys[j]);
+            assert((node not_eq NULL) == step->present[j]);
+            if (node) {
+                assert(node->node_base.key == sequence_keys[j]);
+                assert(node->node_base.value == sequence_values[j]);
+            }
+        }
+    }
+    avl_tree_destroy(&tree);
+}
+
+static void
+test_avl_tree_erase_root_with_one_child(void)
+{
+    avl_tree tree = avl_tree_create();
+    for (int sign = 1; sign >= -1; sign -= 2) {
+        avl_tree_erase(&tree, 0);
+        assert_avl_tree_properties(&tree, 0);
+        avl_tree_insert(&tree, 0, 42);
+        avl_tree_insert(&tree, sign, 0);
+
+        avl_tree_erase(&tree, 0);
+        assert_avl_tree_properties(&tree, 1);
+        assert(avl_tree_find(&tree, 0) == NULL);
+        assert(tree.__root->node_base.key == sign);
+        assert(tree.__root->node_base.value == 0);
+
+        avl_tree_erase(&tree, sign);
+        assert_avl_tree_properties(&tree, 0);
+    }
+    avl_tree_destroy(&tree);
+}
+
+static void
+test_avl_tree_erase_cascade(int sign)
+{
+    // При sign = 1 удаление 1 вызывает левый поворот у 2, а затем у корня 5.
+    // При sign = -1 оба поворота правые.
+    const int keys[] = {5, 2, 8, 1, 3, 6, 10, 4, 7, 9, 11, 12};
+    const size_t count = sizeof(keys) / sizeof(keys[0]);
+    avl_tree tree = avl_tree_create();
+    for (size_t i = 0; i < count; ++i) {
+        avl_tree_insert(&tree, sign * keys[i], keys[i] * 10);
+    }
+    assert_avl_tree_properties(&tree, count);
+    assert(tree.__root->node_base.key == sign * 5);
+
+    avl_tree_erase(&tree, sign);
+
+    assert_avl_tree_properties(&tree, count - 1);
+    assert(tree.__root->node_base.key == sign * 8);
+    assert(avl_tree_find(&tree, sign) == NULL);
+    for (int key = 2; key <= 12; ++key) {
+        const __avl_tree_node *node = avl_tree_find(&tree, sign * key);
+        assert(node and node->node_base.value == key * 10);
+    }
+    avl_tree_destroy(&tree);
+}
+
+static void
+test_avl_tree_mixed_operations(void)
+{
+    enum { KEY_COUNT = 128, OPERATIONS = 10000 };
+    avl_tree tree = avl_tree_create();
+    // Ноль означает, что ключ отсутствует. Дубликат сохраняет номер первой вставки.
+    int values[KEY_COUNT] = {0};
+    size_t size = 0;
+
+    srand(12345);
+    for (int step = 1; step <= OPERATIONS; ++step) {
+        int key = rand() % KEY_COUNT;
+        if (rand() < RAND_MAX / 2) {
+            __avl_tree_node *node = avl_tree_insert(&tree, key, step);
+            if (values[key] == 0) {
+                values[key] = step;
+                ++size;
+            }
+            assert(node == avl_tree_find(&tree, key));
+        }
+        else {
+            avl_tree_erase(&tree, key);
+            if (values[key] not_eq 0) {
+                values[key] = 0;
+                --size;
+            }
+        }
+
+        assert_avl_tree_properties(&tree, size);
+        for (int i = 0; i < KEY_COUNT; ++i) {
+            const __avl_tree_node *node = avl_tree_find(&tree, i);
+            assert((node == NULL) == (values[i] == 0));
+            if (node) {
+                assert(node->node_base.key == i and node->node_base.value == values[i]);
+            }
+        }
+    }
+    avl_tree_destroy(&tree);
 }
 
 static void
@@ -1390,6 +1516,7 @@ main(void)
     test_avl_tree_erase_leaf();
     test_avl_tree_erase_node_with_left_child();
     test_avl_tree_erase_node_with_right_child();
+    test_avl_tree_erase_root_with_one_child();
     test_avl_tree_erase_root_with_two_children();
     test_avl_tree_erase_nonexistent_key();
     test_avl_tree_erase_left_right_rotation();    
@@ -1401,6 +1528,10 @@ main(void)
     test_avl_tree_insert_check_properties();
     test_avl_tree_erase_left_right_rotation_at_root();
     test_avl_tree_erase_right_left_rotation_at_root();
+    test_avl_tree_erase_cascade(1);
+    test_avl_tree_erase_cascade(-1);
+    test_tree_sequences(check_avl_sequence);
+    test_avl_tree_mixed_operations();
 
     test_avl_tree_find_vs_unsorted_array();
 

@@ -5,6 +5,8 @@
 #include <limits.h>
 #include <stdio.h>
 
+#include "tree_sequences.h"
+
 #define COUNT_OF(a) (sizeof(a) / sizeof((a)[0]))
 
 static size_t
@@ -52,6 +54,33 @@ assert_rb_tree_properties(const rb_tree *tree, size_t expected_size)
     assert_subtree((const __tree_node_base *)tree->__root, NULL, NULL, NULL, &count);
     assert(count == expected_size);
     assert(tree->__size == count);
+}
+
+static void
+check_rb_sequence(const tree_step *steps)
+{
+    rb_tree tree = rb_tree_create();
+    for (int i = 0; i < SEQUENCE_LENGTH; ++i) {
+        const tree_step *step = &steps[i];
+        if (step->insert) {
+            __rb_tree_node *node = rb_tree_insert(&tree, step->key, step->value);
+            assert(node and node->node_base.key == step->key and node->node_base.value == step->value);
+        }
+        else {
+            rb_tree_erase(&tree, step->key);
+        }
+
+        assert_rb_tree_properties(&tree, step->size);
+        __tree_node_base *root = (__tree_node_base *)tree.__root;
+        for (int j = 0; j < SEQUENCE_KEY_COUNT; ++j) {
+            const __tree_node_base *node = __tree_find_or_parent(root, sequence_keys[j]);
+            assert((node and node->key == sequence_keys[j]) == step->present[j]);
+            if (step->present[j]) {
+                assert(node->value == sequence_values[j]);
+            }
+        }
+    }
+    rb_tree_destroy(&tree);
 }
 
 static void
@@ -245,6 +274,40 @@ assert_expected_values(const __tree_node_base *node, const int *values, int key_
     assert(values[node->key] != 0 and node->value == values[node->key]);
     assert_expected_values(node->left, values, key_count);
     assert_expected_values(node->right, values, key_count);
+}
+
+static void
+test_rb_tree_erase_roots(void)
+{
+    enum { COUNT = 127 };
+    int values[COUNT] = {0};
+    rb_tree tree = rb_tree_create();
+
+    // Дважды заполняем то же дерево одними ключами с разными значениями.
+    for (int sign = 1; sign >= -1; sign -= 2) {
+        for (int i = 0; i < COUNT; ++i) {
+            int key = sign > 0 ? i : COUNT - 1 - i;
+            values[key] = sign * (key + 1);
+            rb_tree_insert(&tree, key, values[key]);
+        }
+        assert_rb_tree_properties(&tree, COUNT);
+
+        for (int remaining = COUNT - 1; remaining >= 0; --remaining) {
+            int key = tree.__root->node_base.key;
+            assert(key >= 0 and key < COUNT);
+            assert(tree.__root->node_base.value == values[key]);
+            values[key] = 0;
+            rb_tree_erase(&tree, key);
+            assert_rb_tree_properties(&tree, remaining);
+            assert_expected_values((const __tree_node_base *)tree.__root, values, COUNT);
+
+            // Повторное удаление не должно затронуть преемника, даже у корня.
+            rb_tree_erase(&tree, key);
+            assert_rb_tree_properties(&tree, remaining);
+            assert_expected_values((const __tree_node_base *)tree.__root, values, COUNT);
+        }
+    }
+    rb_tree_destroy(&tree);
 }
 
 static void
@@ -657,6 +720,8 @@ main(void)
 
     test_rb_tree_erase_two_children();
     test_erase_red_sibling_with_red_grandchild();
+    test_tree_sequences(check_rb_sequence);
+    test_rb_tree_erase_roots();
     test_rb_tree_insert_erase_stress();
     test_rb_tree_mixed_operations();
     puts("All red-black tree tests passed!");

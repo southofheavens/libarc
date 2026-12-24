@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __INCLUDE_SORTING_COUNTING_SORT_H__
+#define __INCLUDE_SORTING_COUNTING_SORT_H__
 
 #include <stddef.h>
 
@@ -14,3 +15,5 @@ counting_sort
     size_t size, 
     size_t (*key)(const void *)
 );
+
+#endif // __INCLUDE_SORTING_COUNTING_SORT_H__
